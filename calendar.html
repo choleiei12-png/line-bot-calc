@@ -1,7 +1,11 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex"><title>ปฏิทินเวร</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f3f5fa">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="ปฏิทินเวร">
+<script type="text/javascript">try{var __t=localStorage.getItem("theme");if(__t&&__t!=="auto")document.documentElement.setAttribute("data-theme",__t)}catch(e){}</script><title>ปฏิทินเวร</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3f1fb;--card:#fff;--ink:#1d1b3a;--mute:#7a7794;--line:#e6e3f4;--brand:#3b2fd8;--bi:#fff;--soft:#ece9fb;--ot:#17a589;--off:#9a97b3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -91,14 +95,102 @@ body.so .bnav{display:none}
 .sti{border-left:6px solid var(--lc,var(--line))}.lvb{font-size:12px;font-weight:700;color:var(--lc,var(--mute));margin-top:4px}
 .stp{display:inline-flex;align-items:center;gap:6px}.stp .sb{width:42px;height:42px;border-radius:13px;border:1px solid var(--line);background:var(--card);font-size:24px;font-weight:700;line-height:1;color:var(--brand)}
 .stp input{width:68px;text-align:center;font-size:18px;font-weight:700}
+
+/* ===================== UI v3 : modern app skin ===================== */
+:root{--bg:#f3f5fa;--card:#fff;--ink:#0f172a;--mute:#64748b;--line:#e6eaf2;--brand:#1769e0;--bi:#fff;--soft:#e9f0fd;--hero1:#ff8a2a;--hero2:#f0480a;--glow:rgba(240,72,10,.30);--glass:rgba(255,255,255,.80);--r:22px;--sh1:0 1px 2px rgba(15,23,42,.05),0 3px 10px rgba(15,23,42,.06);--sh2:0 12px 32px rgba(15,23,42,.14);color-scheme:light}
+body.m-exp{--hero1:#18c9a2;--hero2:#0a8c75;--glow:rgba(10,140,117,.32);--brand:#0b8f78;--soft:#e1f6f0}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]){--bg:#0a1120;--card:#111b2e;--ink:#e8eefc;--mute:#93a4c0;--line:#1e2a41;--brand:#4c9aff;--bi:#06101f;--soft:#172540;--glass:rgba(17,27,46,.82);--sh1:0 1px 2px rgba(0,0,0,.4),0 3px 10px rgba(0,0,0,.28);--sh2:0 12px 32px rgba(0,0,0,.55);color-scheme:dark}
+ html:not([data-theme="light"]) body.m-exp{--brand:#2dd4b0;--soft:#0f2b2c}}
+html[data-theme="dark"]{--bg:#0a1120;--card:#111b2e;--ink:#e8eefc;--mute:#93a4c0;--line:#1e2a41;--brand:#4c9aff;--bi:#06101f;--soft:#172540;--glass:rgba(17,27,46,.82);--sh1:0 1px 2px rgba(0,0,0,.4),0 3px 10px rgba(0,0,0,.28);--sh2:0 12px 32px rgba(0,0,0,.55);color-scheme:dark}
+html[data-theme="dark"] body.m-exp{--brand:#2dd4b0;--soft:#0f2b2c}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+*{-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);background:radial-gradient(900px 340px at 50% -80px,color-mix(in srgb,var(--hero1) 16%,transparent),transparent) no-repeat,var(--bg);-webkit-font-smoothing:antialiased;padding-bottom:118px}
+button{touch-action:manipulation;transition:transform .12s ease,background-color .2s,box-shadow .2s,color .2s}
+button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 55%,transparent);outline-offset:2px}
+.total,.st b,.scn b,.rt .row b,.lt b{font-variant-numeric:tabular-nums}
+/* hero */
+.hero{position:relative;overflow:hidden;border-radius:28px;padding:20px 18px;margin-bottom:14px;gap:14px;background:linear-gradient(135deg,var(--hero1),var(--hero2));box-shadow:0 16px 36px var(--glow)}
+.hero::before{content:"";position:absolute;right:-44px;top:-56px;width:190px;height:190px;border-radius:50%;background:rgba(255,255,255,.14)}
+.hero::after{content:"";position:absolute;right:46px;bottom:-78px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.10)}
+.hero>*{position:relative;z-index:1}
+.hero .hi{width:56px;height:56px;border-radius:18px;background:rgba(255,255,255,.24);font-size:28px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.hero b{font-size:21px;letter-spacing:-.2px;line-height:1.25}.hero span{display:block;font-size:13px;opacity:.95}
+.hero .hdate{display:inline-block;margin-top:8px;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.22);font-size:12px;font-weight:500}
+.hero .hb{margin-left:auto;flex:none;width:42px;height:42px;border-radius:14px;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:19px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+/* quick actions + period */
+.btn{border:1px solid var(--line);border-radius:16px;padding:13px 8px;font-weight:600;box-shadow:var(--sh1);font-size:14px}.btn.w{background:var(--card);color:var(--ink)}.btn.b{background:var(--brand);color:var(--bi);border-color:transparent}
+.per{padding:10px 12px 10px 16px;border-radius:20px;box-shadow:var(--sh1);align-items:center}.per>b{color:var(--mute);font-size:13px;font-weight:500}.per #mt{font-size:17px;min-width:118px;text-align:center}
+.ib{width:42px;height:42px;border-radius:14px;border:0;background:var(--soft);color:var(--brand);font-size:22px;font-weight:700;line-height:1}
+.sm{border-radius:12px;border:0;background:var(--soft);color:var(--brand);font-weight:600;padding:8px 12px}
+/* mode switch (sticky glass) */
+.tabs{background:var(--soft);border-radius:16px;padding:4px}.tabs button{border-radius:12px;padding:10px 6px;font-weight:600;font-size:14px}.tabs button.on{box-shadow:var(--sh1)}
+.tabs.modes{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:12;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border:1px solid var(--line);box-shadow:var(--sh1);border-radius:18px;padding:5px}
+.tabs.modes button.on{background:linear-gradient(135deg,var(--hero1),var(--hero2));color:#fff;box-shadow:0 6px 16px var(--glow)}
+/* cards + type */
+.card{border:0;border-radius:var(--r);padding:18px;box-shadow:var(--sh1)}
+h3{font-size:17px;font-weight:700;letter-spacing:-.1px;margin-bottom:8px}
+.lbl{font-size:13px;line-height:1.45}
+.row{padding:11px 0}
+#err{background:#fdecec;color:#b42318;border-radius:14px;padding:10px 14px;font-weight:600}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) #err{background:#3a1717;color:#ffb4ab}}html[data-theme="dark"] #err{background:#3a1717;color:#ffb4ab}
+/* buttons + fields */
+.primary{border-radius:16px;padding:15px;font-size:15px;background:var(--brand);background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 88%,#fff),var(--brand));box-shadow:0 8px 18px color-mix(in srgb,var(--brand) 30%,transparent)}
+.alt{background:var(--soft);color:var(--brand);box-shadow:none}
+.add button{border-radius:13px;min-height:44px;padding:0 16px;box-shadow:0 4px 12px color-mix(in srgb,var(--brand) 25%,transparent)}
+.mg{border:0;background:var(--soft);color:var(--brand);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;margin:0 0 10px auto}
+input[type=text],input[type=number],input[type=search],textarea,select{font-size:16px;border:1.5px solid var(--line);border-radius:13px;padding:11px 12px;background:var(--bg);transition:border-color .15s,box-shadow .15s,background-color .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);background:var(--card);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent)}
+input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--mute) 70%,transparent)}
+/* stat cards */
+.stats{gap:12px}
+.st{border:0;border-radius:22px;padding:16px;box-shadow:var(--sh1);gap:12px}
+.st .ic{width:48px;height:48px;border-radius:16px;font-size:22px}
+.st small{font-size:12px;font-weight:500}.st b{font-size:22px;letter-spacing:-.3px}
+.st.big{position:relative;overflow:hidden;padding:20px;background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 55%,#7c5cff));box-shadow:0 14px 30px color-mix(in srgb,var(--brand) 32%,transparent)}
+.st.big::after{content:"";position:absolute;right:-30px;top:-40px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.13)}.st.big>*{position:relative;z-index:1}.st.big b{font-size:32px}
+.sk{height:84px;border-radius:22px;background:linear-gradient(90deg,var(--soft) 25%,var(--card) 40%,var(--soft) 60%);background-size:400% 100%;animation:shimmer 1.4s infinite linear}.sk.big{grid-column:1/-1;height:110px}
+@keyframes shimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+/* calendar */
+.cal{gap:6px}.dow{font-weight:600}
+.day{border:0;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:14px;transition:transform .12s,box-shadow .15s,background-color .15s}
+.day:active{transform:scale(.95)}
+.day.today{box-shadow:inset 0 0 0 2px var(--brand)}
+.day.today>span:first-child{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:999px;background:var(--brand);color:var(--bi);font-size:12px}
+.day.sel{outline:0;box-shadow:inset 0 0 0 2px var(--brand),0 6px 16px color-mix(in srgb,var(--brand) 22%,transparent);background:color-mix(in srgb,var(--brand) 8%,var(--card))}
+.ch{border-radius:9px;box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.legend span{display:inline-flex;align-items:center;gap:4px;background:var(--soft);padding:4px 10px;border-radius:999px}
+/* sheets */
+.sheet{background:rgba(8,12,24,.46);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.sheet.show .panel{animation:slideUp .3s cubic-bezier(.2,.8,.2,1)}
+.panel{position:relative;border-radius:30px 30px 0 0;padding-top:28px;box-shadow:0 -14px 44px rgba(0,0,0,.28)}
+.panel::before{content:"";position:absolute;top:9px;left:50%;width:46px;height:5px;margin-left:-23px;border-radius:3px;background:var(--line)}
+@keyframes slideUp{from{transform:translateY(46px);opacity:0}to{transform:none;opacity:1}}
+.chip{border-radius:16px;border-width:1.5px}.chip.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 11%,var(--card))}
+/* floating bottom nav */
+.bnav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:480px;margin:0 auto;padding:6px;border:1px solid var(--line);border-radius:28px;background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:var(--sh2)}
+.bnav div{gap:2px}.bnav button{border-radius:22px;padding:8px 0 6px;font-size:11px}
+.bnav button span{transition:transform .2s ease}
+.bnav button.on{background:color-mix(in srgb,var(--brand) 15%,transparent);color:var(--brand)}.bnav button.on span{transform:translateY(-2px) scale(1.14)}
+body.so .bnav,body.so .fab{display:none}
+/* FAB + toast */
+.fab{position:fixed;z-index:14;right:max(16px,calc((100vw - 480px)/2 + 16px));bottom:calc(96px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border:0;border-radius:20px;background:linear-gradient(135deg,var(--hero1),var(--hero2));color:#fff;font-size:30px;line-height:1;box-shadow:0 12px 26px var(--glow)}
+.fab.hide{display:none}.fab:active{transform:scale(.9)}
+#toast{position:fixed;z-index:60;left:50%;bottom:calc(104px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);opacity:0;pointer-events:none;background:#101828;color:#fff;padding:11px 18px;border-radius:999px;font-weight:600;font-size:14px;box-shadow:var(--sh2);max-width:88vw;text-align:center;transition:opacity .25s,transform .25s}
+#toast.show{opacity:1;transform:translate(-50%,0)}#toast.bad{background:#b42318}
+/* motion */
+main section{animation:fadeUp .3s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style></head><body><main>
-<div class="hero"><div class="hi" id="hicon">📅</div><div><b id="htitle">ตารางเวรพยาบาล</b><span id="hello">ยินดีต้อนรับสู่ตารางเวร</span></div></div>
+<div class="hero"><div class="hi" id="hicon">📅</div><div><b id="htitle">ตารางเวรพยาบาล</b><span id="hello">ยินดีต้อนรับสู่ตารางเวร</span><span class="hdate" id="hdate"></span></div><button class="hb" id="themeBtn" aria-label="เปลี่ยนธีม สว่าง/มืด">🌓</button></div>
 <div class="two"><button class="btn w" id="refresh">↻ รีเฟรชข้อมูล</button><button class="btn b" id="shareTop">💬 ส่งสรุปเข้า LINE</button></div>
 <div class="card per"><b>รายเดือน</b><div class="mn"><button class="ib" id="prev" aria-label="เดือนก่อน">‹</button><b id="mt">…</b><button class="ib" id="next" aria-label="เดือนถัดไป">›</button><button class="sm" id="today">วันนี้</button></div></div>
 <div class="tabs modes" id="modes"><button class="on" data-m="shift">ปฏิทินเวร</button><button data-m="exp">ปฏิทินค่าใช้จ่าย</button></div>
 <p id="err"></p>
 <div id="shiftApp">
-<section id="dash"><button class="mg" id="manage">✏️ จัดการกล่อง</button><div class="stats" id="stats"></div></section>
+<section id="dash"><button class="mg" id="manage">✏️ จัดการกล่อง</button><div class="stats" id="stats"><div class="sk big"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></section>
 
 <section id="cal" class="card hide"><div class="cal" id="grid"></div><div class="legend" id="legend"></div>
 <p class="lbl" style="margin:12px 0 0">แตะวันที่เพื่อเพิ่มหรือลบเวร ข้อมูลตรงกับที่พิมพ์ในแชท LINE</p></section>
@@ -127,7 +219,7 @@ body.so .bnav{display:none}
 </div>
 
 <div id="expApp" class="hide">
-<section id="edash"><div class="stats" id="estats"></div><div class="card" id="esum" style="margin-top:12px"></div></section>
+<section id="edash"><div class="stats" id="estats"><div class="sk big"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div><div class="card" id="esum" style="margin-top:12px"></div></section>
 <section id="ecal" class="card hide"><div class="cal" id="egrid"></div><div class="legend" id="elegend"></div>
 <p class="lbl" style="margin:12px 0 0">แตะวันที่เพื่อเพิ่ม/ลบค่าใช้จ่าย เลือกประเภทแล้วใส่เมนูกับราคา หรือกด "ไม่มีค่าใช้จ่ายวันนี้" (ยอด 0) ข้อมูลตรงกับที่พิมพ์ในแชท LINE (เช่น จ่าย กลางวัน 60 ข้าวมันไก่)</p></section>
 <section id="eday" class="hide">
@@ -174,6 +266,8 @@ body.so .bnav{display:none}
 </div>
 <p class="lbl" style="text-align:center;margin:18px 0 0">เวอร์ชันหน้าเว็บ 23 พ.ย. 2569 (ของใช้: หน้าบ้าน/หลังบ้าน)</p>
 </main>
+<div id="toast" role="status" aria-live="polite"></div>
+<button class="fab hide" id="fab" aria-label="เพิ่มรายการวันนี้">＋</button>
 <nav class="bnav" id="snav"><div><button class="on" data-t="dash"><span>🏠</span>ภาพรวม</button><button data-t="cal"><span>📅</span>ตารางเวร</button><button data-t="team"><span>👥</span>ทีม</button><button data-t="rep"><span>📊</span>รายงาน</button><button data-t="line"><span>💬</span>LINE</button><button data-t="set"><span>⚙️</span>ตั้งค่า</button></div></nav>
 <nav class="bnav hide" id="enav"><div><button class="on" data-t="edash"><span>🏠</span>ภาพรวม</button><button data-t="ecal"><span>📅</span>ปฏิทิน</button><button data-t="eday"><span>🧾</span>รายวัน</button><button data-t="estock"><span>🛒</span>ของใช้</button><button data-t="eset"><span>⚙️</span>ตั้งค่า</button></div></nav>
 <div class="sheet" id="msheet"><div class="panel"><h3>จัดการกล่อง</h3><p class="lbl" style="margin:4px 0 0">แตะเพื่อซ่อน/แสดงกล่องในหน้าภาพรวม</p><div class="chips" id="mchips"></div><button class="primary" id="mdone">เสร็จ</button></div></div>
@@ -191,7 +285,8 @@ const ink=h=>{const n=parseInt(h.slice(1),16);return(((n>>16)&255)*.3+((n>>8)&25
 const alias=t=>t.name.replace(/^เวร/,"")||t.name;
 let D=null,cur=null,busy=false;
 const tp=id=>D.types.find(t=>t.id===id),tag=t=>`<span class="tg" style="background:${t.color};color:${ink(t.color)}">${esc(t.short)}</span>`;
-const err=m=>{$("err").textContent=m||"";$("err").style.display=m?"block":"none"};
+let LASTERR=null;
+const err=m=>{$("err").textContent=m||"";$("err").style.display=m?"block":"none";if(m&&m!==LASTERR)toast(m,true);LASTERR=m||null};
 async function call(act,body){
   try{
     const r=await(body?fetch(`${API}/${act}`,{method:"POST",body:JSON.stringify(Object.assign({y:D&&D.Y,m:D&&D.M},body))}):fetch(`${API}/${act}${act==="month"&&D?`?y=${D.Y}&m=${D.M}`:""}`,{cache:"no-store"}));
@@ -252,7 +347,7 @@ function renderSettings(){
 }
 function chips(){const on=D.days[cur]||[];
   $("chips").innerHTML=D.types.map(t=>`<button class="chip${on.includes(t.id)?" on":""}" data-k="${t.id}">${esc(t.name)}<small>${t.kind==="x"?"วันหยุด":fmt(t.rate)+" บาท"}</small></button>`).join("")}
-async function act(a,b,full){if(busy)return null;busy=true;const r=await call(a,b);busy=false;if(r){renderMain();if(full)renderSettings()}return r}
+async function act(a,b,full){if(busy)return null;busy=true;const r=await call(a,b);busy=false;if(r){renderMain();if(full)renderSettings();if(a!=="day")toast("บันทึกแล้ว ✓")}return r}
 $("grid").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;cur=+b.dataset.d;document.querySelectorAll(".day.sel").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");$("st").textContent=`${cur} ${MN[D.M]} ${D.Y+543}`;chips();$("sheet").classList.add("show")};
 $("chips").onclick=async e=>{
   const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;let a=D.days[cur]||[];
@@ -263,7 +358,7 @@ $("done").onclick=()=>$("sheet").classList.remove("show");
 $("sheet").onclick=e=>{if(e.target.id==="sheet")$("sheet").classList.remove("show")};
 $("prev").onclick=()=>{if(typeof SEL!=="undefined")SEL.clear();const S=MODE==="exp"?E:D;let y=S.Y,m=S.M-1;if(m<0){m=11;y--}MODE==="exp"?loadE(y,m):load(y,m)};
 $("next").onclick=()=>{if(typeof SEL!=="undefined")SEL.clear();const S=MODE==="exp"?E:D;let y=S.Y,m=S.M+1;if(m>11){m=0;y++}MODE==="exp"?loadE(y,m):load(y,m)};
-const go=t=>{$("snav").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));["dash","cal","team","rep","line","set"].forEach(id=>$(id).classList.toggle("hide",id!==t));if(t==="team")loadTeam();scrollTo(0,0)};
+const go=t=>{TABS.shift=t;fabSync();$("snav").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));["dash","cal","team","rep","line","set"].forEach(id=>$(id).classList.toggle("hide",id!==t));if(t==="team")loadTeam();scrollTo(0,0)};
 $("snav").onclick=e=>{const b=e.target.closest("button");if(b)go(b.dataset.t)};
 $("refresh").onclick=()=>MODE==="exp"?loadE(E&&E.Y,E&&E.M):load(D.Y,D.M);
 $("shareTop").onclick=()=>MODE==="exp"?eShare():$("shareSum").click();
@@ -381,7 +476,7 @@ function renderDay(){
   $("ecat").innerHTML=E.cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
   if(v&&E.cats.some(c=>c.id===v))$("ecat").value=v;
 }
-async function eact(body,full){if(ebusy)return null;ebusy=true;const r=await ecall(body);ebusy=false;if(r){renderE();if(full)renderESet()}return r}
+async function eact(body,full){if(ebusy)return null;ebusy=true;const r=await ecall(body);ebusy=false;if(r){renderE();if(full)renderESet();toast("บันทึกแล้ว ✓")}return r}
 $("egrid").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;ecur=+b.dataset.d;$("est").textContent=`${ecur} ${MN[E.M]} ${E.Y+543}`;emsg("");renderDay();$("esheet").classList.add("show")};
 $("exadd").onclick=async()=>{if(await eact({op:"add",d:ecur,cat:$("ecat").value,amt:$("eamt").value,note:$("enote").value})){$("eamt").value=$("enote").value="";renderDay()}};
 $("elist").onclick=async e=>{const z=e.target.closest("[data-z]");if(z){if(await eact({op:"zero",ds:[ecur],on:z.dataset.z==="1"}))renderDay();return}const b=e.target.closest("[data-ed]");if(b&&await eact({op:"del",d:ecur,id:b.dataset.ed}))renderDay()};
@@ -434,11 +529,11 @@ $("pzero").onclick=()=>{const ds=[...SEL].filter(d=>!(E.days[d]||[]).length);if(
 $("pclr").onclick=()=>{SEL.clear();renderDays()};
 $("prange").onclick=()=>{const a=Math.max(1,+$("pf").value||0),b=Math.min(dimE(),+$("pt").value||+$("pf").value||0);if(!a||b<a)return;for(let d=a;d<=b;d++)SEL.add(d);renderDays()};
 $("edshare").onclick=()=>{const t=repText();if(t)toLine(t)};
-$("ecopy").onclick=async()=>{const t=repText();if(!t)return;try{await navigator.clipboard.writeText(t);$("ecopy").textContent="✔ คัดลอกแล้ว"}catch(e){$("ecopy").textContent="คัดลอกไม่ได้ (กดค้างที่ข้อความเพื่อคัดลอก)"}setTimeout(()=>{$("ecopy").textContent="📋 คัดลอก"},2000)};
+$("ecopy").onclick=async()=>{const t=repText();if(!t)return;try{await navigator.clipboard.writeText(t);$("ecopy").textContent="✔ คัดลอกแล้ว";toast("คัดลอกรายงานแล้ว ✓")}catch(e){$("ecopy").textContent="คัดลอกไม่ได้ (กดค้างที่ข้อความเพื่อคัดลอก)"}setTimeout(()=>{$("ecopy").textContent="📋 คัดลอก"},2000)};
 setInterval(()=>{if(MODE==="exp"&&E&&E.cats&&!ebusy&&!$("esheet").classList.contains("show")&&!document.activeElement.matches("input,textarea,select"))loadE(E.Y,E.M)},30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&MODE==="exp"&&E&&E.cats&&!document.activeElement.matches("input,textarea,select"))loadE(E.Y,E.M)});
 // ---- สลับปฏิทินเวร / ปฏิทินค่าใช้จ่าย ----
-const goE=t=>{$("enav").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));["edash","ecal","eday","estock","eset"].forEach(id=>$(id).classList.toggle("hide",id!==t));if(t==="estock")renderStock(true);scrollTo(0,0)};
+const goE=t=>{TABS.exp=t;fabSync();$("enav").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));["edash","ecal","eday","estock","eset"].forEach(id=>$(id).classList.toggle("hide",id!==t));if(t==="estock")renderStock(true);scrollTo(0,0)};
 $("enav").onclick=e=>{const b=e.target.closest("button");if(b)goE(b.dataset.t)};
 function setMode(m){
   MODE=m;$("modes").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.m===m));
@@ -446,7 +541,7 @@ function setMode(m){
   $("shiftApp").classList.toggle("hide",x);$("expApp").classList.toggle("hide",!x);$("snav").classList.toggle("hide",x);$("enav").classList.toggle("hide",!x);
   $("htitle").textContent=x?"ปฏิทินค่าใช้จ่าย":"ตารางเวรพยาบาล";$("hicon").textContent=x?"🍽️":"📅";
   $("hello").textContent=x?"บันทึกค่าอาหารและค่าใช้จ่ายรายวัน แยกตามประเภทและเมนู":(D&&D.me?`สวัสดี ${D.me} ยินดีต้อนรับสู่ตารางเวร`:"ยินดีต้อนรับสู่ตารางเวร");
-  document.title=x?"ปฏิทินค่าใช้จ่าย":"ปฏิทินเวร";
+  document.title=x?"ปฏิทินค่าใช้จ่าย":"ปฏิทินเวร";document.body.classList.toggle("m-exp",x);$("hdate").textContent=hdate();fabSync();
   try{const u=new URL(location.href);u.searchParams.set("v",m);history.replaceState(null,"",u)}catch{}
   const src=x?D:E,has=src&&src.Y!=null;
   if(x)has?loadE(src.Y,src.M):loadE();else has?load(src.Y,src.M):load();
@@ -502,7 +597,7 @@ function renderStock(rows){
   const list=STAB==="buy"?buy:hv;
   $("slist").innerHTML=S.groups.map(g=>{const l=list.filter(i=>i.g===g.id);return l.length?`<div class="card"><h3>${esc(g.name)}</h3>${l.map(itemRow).join("")}</div>`:""}).join("")||`<div class="card"><p class="lbl" style="margin:0">${STAB==="buy"?"ยังไม่มีของที่ต้องซื้อ 🎉 ถ้าของใกล้หมดให้กด หมดแล้ว ที่รายการในแท็บ ยังมีอยู่":"ยังไม่มีรายการ เพิ่มได้ด้านล่าง"}</p></div>`;
 }
-async function sact(body,rows){if(ebusy)return null;ebusy=true;const r=await ecall(body);ebusy=false;if(r){smsg("");renderE();renderStock(rows)}else smsg($("err").textContent);return r}
+async function sact(body,rows){if(ebusy)return null;ebusy=true;const r=await ecall(body);ebusy=false;if(r){smsg("");renderE();renderStock(rows);const M={sadd:"เพิ่มรายการแล้ว ✓",sst:"อัปเดตสถานะแล้ว ✓",sdel:"ลบรายการแล้ว",sbought:"ซื้อแล้ว ✓"+(body.rec?" · บันทึกค่าใช้จ่ายแล้ว":"")}[body.op];if(M)toast(M)}else smsg($("err").textContent);return r}
 $("svw").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;SVIEW=b.dataset.v;$("svw").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("sfront").classList.toggle("hide",SVIEW!=="front");$("sback").classList.toggle("hide",SVIEW!=="back");renderStock(true)};
 $("sfsum").onclick=e=>{const b=e.target.closest("[data-f]");if(!b)return;SFIL=SFIL===b.dataset.f?"all":b.dataset.f;renderFront()};
 $("sfall").onclick=()=>{SFIL="all";SQ="";$("ssrch").value="";renderFront()};
@@ -534,5 +629,35 @@ $("sshare").onclick=()=>toLine(sbuyText());
 // ซ่อนเมนูล่างระหว่างเปิดหน้าต่างด้านล่าง กันเมนูบังปุ่ม
 const syncSheet=()=>document.body.classList.toggle("so",!!document.querySelector(".sheet.show"));
 document.querySelectorAll(".sheet").forEach(s=>new MutationObserver(syncSheet).observe(s,{attributes:true,attributeFilter:["class"]}));
+// ===================== UI v3 =====================
+const root=document.documentElement||{dataset:{},setAttribute(){},removeAttribute(){}};
+const THEMES=["auto","light","dark"];let THEME="auto";try{THEME=localStorage.getItem("theme")||"auto"}catch(e){}
+function applyTheme(){
+  if(THEME==="auto")root.removeAttribute("data-theme");else root.setAttribute("data-theme",THEME);
+  $("themeBtn").textContent={auto:"🌓",light:"☀️",dark:"🌙"}[THEME];
+  let dark=THEME==="dark";if(THEME==="auto"){try{dark=matchMedia("(prefers-color-scheme: dark)").matches}catch(e){}}
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dark?"#0a1120":"#f3f5fa";
+}
+$("themeBtn").onclick=()=>{THEME=THEMES[(THEMES.indexOf(THEME)+1)%3];try{localStorage.setItem("theme",THEME)}catch(e){}applyTheme();toast({auto:"ธีม: ตามระบบ",light:"ธีม: สว่าง ☀️",dark:"ธีม: มืด 🌙"}[THEME])};
+let toastT=0;
+function toast(m,bad){const t=$("toast");t.textContent=m;t.classList.toggle("bad",!!bad);t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),bad?3400:1900)}
+const vib=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+const WD=["อาทิตย์","จันทร์","อังคาร","พุธ","พฤหัสบดี","ศุกร์","เสาร์"];
+const hdate=()=>{const n=new Date();return `วัน${WD[n.getDay()]}ที่ ${n.getDate()} ${MS[n.getMonth()]} ${n.getFullYear()+543}`};
+// ปุ่มเพิ่มด่วน (FAB): เปิดหน้าต่างเพิ่มรายการของวันนี้
+const TABS={shift:"dash",exp:"edash"},FABTABS=new Set(["dash","cal","edash","ecal","eday"]);
+function fabSync(){$("fab").classList.toggle("hide",!FABTABS.has(TABS[MODE]))}
+$("fab").onclick=async()=>{
+  vib(12);const n=new Date(),y=n.getFullYear(),m=n.getMonth(),d=String(n.getDate());
+  if(MODE==="exp"){if(!E||E.Y!==y||E.M!==m)await loadE(y,m);$("egrid").onclick({target:{closest:()=>({dataset:{d}})}})}
+  else{if(!D||D.Y!==y||D.M!==m)await load(y,m);$("grid").onclick({target:{closest:()=>({dataset:{d},classList:{add(){}}})}})}
+};
+// สัมผัสเบาๆ เมื่อกดปุ่ม + กด Enter ในช่องกรอกเพื่อส่งฟอร์ม
+document.addEventListener("click",e=>{if(e.target&&e.target.closest&&e.target.closest("button"))vib(7)});
+const ENTER={sn:"sadd",sp:"sadd",spc:"sadd",spr:"sadd",sprc:"sadd",sq:"sadd",eamt:"exadd",enote:"exadd",on:"oadd",oa:"oadd",en:"eadd",ea:"eadd",cn:"cadd",eb:"ebs",tn:"tadd",tr:"tadd"};
+document.addEventListener("keydown",e=>{const b=e.key==="Enter"&&e.target&&ENTER[e.target.id];if(b&&$(b)){e.preventDefault();$(b).click()}});
+window.addEventListener&&window.addEventListener("offline",()=>toast("ออฟไลน์อยู่ — ข้อมูลอาจไม่อัปเดต",true));
+window.addEventListener&&window.addEventListener("online",()=>{toast("กลับมาออนไลน์แล้ว ✓");if(MODE==="exp"){if(E)loadE(E.Y,E.M)}else if(D)load(D.Y,D.M)});
+applyTheme();
 setMode(new URLSearchParams(location.search).get("v")==="exp"?"exp":"shift");
 </script></body></html>

@@ -168,8 +168,12 @@ function boardText(u) {
 }
 const perPc = (p, c) => c > 1 ? ` (ได้ ${c} ชิ้น ≈${fmtx(p / c)}/ชิ้น)` : "";
 const sline = i => { const e = ep(i); return `${i.name} ${i.q} ${i.un} — ` + (e.p > 0 ? `${e.promo ? "โปร " : ""}${fmtx(e.p)} บาท/${i.un}${perPc(e.p, e.c)}${i.q > 1 ? ` = ${fmtx(e.p * i.q)}` : ""}` : "ยังไม่ใส่ราคา"); };
-const ICO = [[/สบู่/, "🧼"], [/ยาสีฟัน|แปรง/, "🪥"], [/แชมพู|ครีม|โฟม|เจล|โลชั่น/, "🧴"], [/ทิชชู่|กระดาษ/, "🧻"], [/ล้างจาน|น้ำยา|ฟองน้ำ/, "🧽"], [/ซักผ้า|ผงซัก|ปรับผ้า/, "🧺"], [/น้ำตาล/, "🍬"], [/เกลือ/, "🧂"], [/น้ำมัน/, "🛢️"], [/ข้าว/, "🍚"], [/มาม่า|บะหมี่|เส้น/, "🍜"], [/ไข่/, "🥚"], [/นม/, "🥛"], [/กาแฟ/, "☕"], [/น้ำ/, "💧"], [/ปลา|ทูน่า/, "🐟"], [/หมู|ไก่|เนื้อ/, "🍖"], [/ผัก/, "🥬"], [/ผลไม้/, "🍎"], [/ขนมปัง/, "🍞"]], GICO = { bath: "🛁", kit: "🍳", oth: "📦" };
-const ico = i => { const r = ICO.find(([re]) => re.test(i.name)); return r ? r[1] : (GICO[i.g] || "📦"); };
+// ---- ไอคอนของใช้: จับคู่จากชื่อ (คำยาวสุดก่อน) หรือใช้ไอคอนที่ตั้งเอง ----
+const ICOS = "🧼 สบู่|soap;🪥 ยาสีฟัน|แปรงสีฟัน|toothpaste;🧴 แชมพู|ครีมนวด|โฟมล้างหน้า|โฟม|เจลอาบน้ำ|เจล|โลชั่น|ครีม|แอลกอฮอล์|น้ำยาบ้วนปาก|ระงับกลิ่น|shampoo|lotion;🧻 ทิชชู่|กระดาษชำระ|กระดาษเช็ด|tissue;🪒 มีดโกน|ใบมีด;🌸 น้ำหอม|ผ้าอนามัย;🩹 พลาสเตอร์|ผ้าก๊อซ;💊 ยา|วิตามิน|พาราเซตามอล;😷 หน้ากาก;🧺 ผงซักฟอก|น้ำยาซักผ้า|ซักผ้า|ปรับผ้านุ่ม|ผ้าขนหนู|ผ้าเช็ดตัว|ไม้แขวน;🧽 น้ำยาล้างจาน|ล้างจาน|ฟองน้ำ|ใยขัด|ผ้าเช็ดจาน;🧹 ไม้กวาด|ไม้ถู|ถูพื้น|ที่โกยผง;🗑️ ถุงขยะ|ขยะ;💡 หลอดไฟ;🔋 ถ่าน|แบตเตอรี่|แบต;🕯️ เทียน;🍚 ข้าวสาร|ข้าวหอม|ข้าว;🍜 มาม่า|บะหมี่|เส้น|ก๋วยเตี๋ยว|ราเมน|วุ้นเส้น;🥚 ไข่;💧 น้ำดื่ม|น้ำแพ็ค|น้ำเปล่า|น้ำแร่|น้ำ;🍬 น้ำตาล;🧂 เกลือ|ผงปรุงรส|ซุป;🛢️ น้ำมันพืช|น้ำมันหอย|น้ำมัน;🐟 น้ำปลา|ปลากระป๋อง|ทูน่า|ปลา;🍶 ซีอิ๊ว|ซีอิ้ว|ซอสปรุงรส|ซอส|น้ำส้มสายชู;🌶️ พริก;🧅 หอมใหญ่|หอมแดง|หัวหอม;🧄 กระเทียม;🍋 มะนาว;🥛 นมสด|นมจืด|นม;☕ กาแฟ;🍵 ชา;🍞 ขนมปัง;🧈 เนย|มาการีน;🧀 ชีส;🥩 หมู|เนื้อ|สเต็ก|แฮม|ไส้กรอก|เบคอน;🍗 ไก่;🦐 กุ้ง|อาหารทะเล;🥬 ผักกาด|คะน้า|ผักบุ้ง|ผัก|กะหล่ำ;🥕 แครอท;🍅 มะเขือเทศ;🥔 มันฝรั่ง;🍌 กล้วย;🍊 ส้ม;🍎 แอปเปิ้ล|ผลไม้;🥭 มะม่วง;🍉 แตงโม;🥤 น้ำอัดลม|โค้ก|เป๊ปซี่|น้ำหวาน|แก้ว|ขวด;🧃 น้ำผลไม้|น้ำส้ม;🍺 เบียร์|เหล้า;🍪 ขนม|คุกกี้|บิสกิต;🍫 ช็อกโกแลต|ช็อกโก;🍦 ไอศกรีม;🌾 แป้ง|ข้าวโอ๊ต|ซีเรียล;🥫 อาหารกระป๋อง|กระป๋อง;🍽️ จาน|ชาม|ช้อน|ส้อม|ตะเกียบ;🐱 อาหารแมว|ทรายแมว|แมว;🐶 อาหารหมา|อาหารสุนัข|สุนัข|หมา;👶 ผ้าอ้อม|นมผง|เด็ก;✏️ ปากกา|ดินสอ;📄 กระดาษ|สมุด;🔧 ไขควง|ค้อน|เครื่องมือ;🦟 ยากันยุง|สเปรย์กันยุง|กันยุง";
+const ICOL = ICOS.split(";").flatMap(s => { const k = s.indexOf(" "); return s.slice(k + 1).split("|").map(w => [w.toLowerCase(), s.slice(0, k)]); }).sort((a, b) => b[0].length - a[0].length);
+const GICO = { bath: "🛁", kit: "🍳", oth: "📦" };
+const icoAuto = (name, g) => { const n = String(name || "").toLowerCase(), m = ICOL.find(([w]) => n.includes(w)); return m ? m[1] : (GICO[g] || "📦"); };
+const ico = i => i.ic || icoAuto(i.name, i.g);
 // ---- สรุปของใช้ตามมุมมองที่เลือก (โค้ดชุดนี้ใช้ตรงกันทั้งบอทและหน้าเว็บ) ----
 function stockRows(items, o) {
   const lv = h => h == null ? "u" : h <= 1 ? "r" : h === 2 ? "y" : "g", q = String(o.q || "").trim().toLowerCase(), f = o.f || "all";
@@ -205,6 +209,7 @@ function buildStockSummary(items, groups, o, today, H) {
   }
   return `${title}\n📅 ${today} · ${rows.length} รายการ\n\n${body}` + (foot ? `\n\n${foot}` : "");
 }
+const icv = v => Array.from(String(v || "").trim()).slice(0, 8).join("");
 const sumStock = (u, o, now = new Date()) => { const s = stk(u), { Y, M, D } = bkk(now); return buildStockSummary(s.items, s.groups, o, shortHead(key(Y, M, D)), { ep, fx: fmtx, ico }); };
 function stockText(u) {
   const s = stk(u), buy = s.items.filter(i => i.st === "buy"), have = s.items.filter(i => i.st !== "buy"), np = buy.filter(i => !(ep(i).p > 0)).length;
@@ -227,7 +232,7 @@ function stockOp(u, b, now) {
     if (dup(name)) return { err: `มี "${name}" ในรายการแล้ว` };
     if (s.items.length >= 200) return { err: "รายการเต็ม (สูงสุด 200 รายการ)" };
     const pr = mny(b.pr);
-    s.items.push({ id: newId(), name, g: gp(b.g), st: b.st === "buy" ? "buy" : "have", p: mny(b.p), pc: pcs(b.pc), pr, prc: pcs(b.prc), pm: pr > 0 && b.pm !== "n" ? "p" : "n", un: un(b.un), q: qy(b.q), h: (b.h === undefined || b.h === "") ? (b.st === "buy" ? 0 : null) : hq(b.h), hk: 1 });
+    s.items.push({ id: newId(), name, g: gp(b.g), st: b.st === "buy" ? "buy" : "have", p: mny(b.p), pc: pcs(b.pc), pr, prc: pcs(b.prc), pm: pr > 0 && b.pm !== "n" ? "p" : "n", un: un(b.un), ic: icv(b.ic), q: qy(b.q), h: (b.h === undefined || b.h === "") ? (b.st === "buy" ? 0 : null) : hq(b.h), hk: 1 });
     return { ok: `เพิ่ม ${name} แล้ว` };
   }
   if (!it) return { err: "ไม่พบรายการนี้" };
@@ -241,6 +246,7 @@ function stockOp(u, b, now) {
     if (b.pm !== undefined) it.pm = b.pm === "p" && it.pr > 0 ? "p" : "n";
     if (b.un !== undefined) it.un = un(b.un);
     if (b.q !== undefined) it.q = qy(b.q);
+    if (b.ic !== undefined) it.ic = icv(b.ic);
     if (b.h !== undefined) it.h = (b.h === "" || b.h === null) ? null : hq(b.h);
     return { ok: "บันทึกแล้ว" };
   }
@@ -285,6 +291,7 @@ function stockCmd(u, t, now) {
     const f = sfind(s, m[2]);
     return f ? run({ op: "sst", id: f.id, st: "buy", q: m[3], out: m[1] === "หมด" }) : run({ op: "sadd", name: m[2], st: "buy", q: m[3] || 1 }) + "\n(ใส่ราคาได้ เช่น ราคา " + m[2] + " 25 ชิ้น)";
   }
+  if ((m = t.match(/^ไอคอน\s+(.+?)(?:\s+(\S+))?$/))) { const f = sfind(s, m[1]); if (!f) return nf(m[1]); run({ op: "supd", id: f.id, ic: m[2] || "" }, false); return `${f.name}: ${m[2] ? "ตั้งไอคอนเป็น" : "ใช้ไอคอนอัตโนมัติ"} ${ico(f)}`; }
   if ((m = t.match(/^ยังมี\s+(.+?)(?:\s+(\d{1,4}))?$/))) { const f = sfind(s, m[1]); return f ? run({ op: "sst", id: f.id, st: "have", h: m[2] }) : nf(m[1]); }
   if ((m = t.match(/^จำนวน\s+(.+?)\s+(\d{1,4})$/))) {
     const f = sfind(s, m[1]); if (!f) return nf(m[1]); const buy = f.st === "buy", r = run({ op: "supd", id: f.id, [buy ? "q" : "h"]: m[2] }, false);
@@ -359,7 +366,7 @@ function expRange(u, now, args) {
     rows.push(`${fd(k)} — ${fmtx(dt)} บาท\n` + l.map((x, i) => ` ${i + 1}. ${catOf(e, x.c).name}${x.n ? " " + x.n : ""} ${fmtx(x.a)}`).join("\n"));
   });
   if (!rows.length) return `รายการจ่าย ${head}\nไม่มีรายการในช่วงนี้ พิมพ์ เช่น จ่าย กลางวัน 60 ข้าวมันไก่`;
-  return `รายการจ่าย ${head}\nรวม ${fmtx(total)} บาท (${n} รายการ ใน ${rows.length} วัน · เฉลี่ย ${fmtx(total / rows.length)}/วัน)` + (args && keys.length > rows.length ? `\n(ไม่มีรายการ ${keys.length - rows.length} วัน)` : "")
+  return `รายการจ่าย ${head}\nรวม ${fmtx(total)} บาท (${n} รายการ ใน ${rows.length} วัน · เฉลี่ย ${fmtx(total / keys.length)}/วัน หาร ${keys.length} วัน)` + (args && keys.length > rows.length ? `\n(ไม่มีรายการ ${keys.length - rows.length} วัน)` : "")
     + "\n\n" + rows.join("\n") + budgetOfRange(e, keys);
 }
 function expAdd(u, text, now) {

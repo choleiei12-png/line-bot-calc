@@ -183,6 +183,8 @@ body.so .bnav,body.so .fab{display:none}
 main section{animation:fadeUp .3s ease both}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.sdet summary{cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;justify-content:space-between}.sdet summary::after{content:"▾";color:var(--mute)}.sdet[open] summary::after{content:"▴"}.sdet[open] summary{margin-bottom:10px}
+.spre{white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.6;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 10px}
 </style></head><body><main>
 <div class="hero"><div class="hi" id="hicon">📅</div><div><b id="htitle">ตารางเวรพยาบาล</b><span id="hello">ยินดีต้อนรับสู่ตารางเวร</span><span class="hdate" id="hdate"></span></div><button class="hb" id="themeBtn" aria-label="เปลี่ยนธีม สว่าง/มืด">🌓</button></div>
 <div class="two"><button class="btn w" id="refresh">↻ รีเฟรชข้อมูล</button><button class="btn b" id="shareTop">💬 ส่งสรุปเข้า LINE</button></div>
@@ -246,13 +248,15 @@ main section{animation:fadeUp .3s ease both}
    <div class="lts" id="sfsum"></div><div id="sfbuy"></div>
    <div class="add" style="margin-top:12px"><input type="search" id="ssrch" placeholder="🔍 ค้นหาของ เช่น ไข่ สบู่" style="flex:1;min-width:0"><button class="sm" id="sfall">ทั้งหมด</button></div></div>
   <div id="sboard"></div>
-  <button class="primary alt" id="sfshare" style="margin:4px 0 12px">💬 ส่งรายการของที่เหลือเข้า LINE</button>
+  <button class="primary" id="sfshare" style="margin:4px 0 10px">💬 ส่งสรุปเข้า LINE</button>
+  <details class="card sdet"><summary>📝 ดูตัวอย่างสรุปที่จะส่ง</summary><pre id="sfprev" class="spre"></pre><button class="sm" id="sfcopy">📋 คัดลอก</button></details>
  </div>
  <div id="sback" class="hide">
   <div class="card"><h3>🔧 หลังบ้าน: จัดการของใช้</h3><p class="lbl" style="margin:0 0 8px">กด − / + เพื่อลด/เพิ่มจำนวนชิ้นที่มีอยู่ หน้าบ้านจะเปลี่ยนสีให้เอง · ใช้ของไปก็กด − ซื้อมาเติมก็กด +</p><div id="ssum"></div>
    <div class="tabs" id="stabs" style="margin:12px 0 0"><button class="on" data-s="buy">🛒 ต้องซื้อ</button><button data-s="have">✅ ยังมีอยู่</button></div></div>
   <div id="slist"></div>
-  <button class="primary alt" id="sshare" style="margin-bottom:12px">💬 ส่งรายการที่ต้องซื้อเข้า LINE</button>
+  <button class="primary" id="sshare" style="margin-bottom:10px">💬 ส่งสรุปเข้า LINE</button>
+  <details class="card sdet"><summary>📝 ดูตัวอย่างสรุปที่จะส่ง</summary><pre id="sbprev" class="spre"></pre><button class="sm" id="sbcopy">📋 คัดลอก</button></details>
   <div class="card"><h3>เพิ่มรายการ</h3>
   <div class="add"><input type="text" id="sn" placeholder="ชื่อ เช่น น้ำยาล้างจาน" maxlength="30"><select id="sg"></select></div>
   <div class="add" style="align-items:center"><span class="lbl">ราคาปกติ</span><input type="number" id="sp" inputmode="decimal" placeholder="บาท" style="width:84px"><span class="lbl">/</span><select id="su"><option>ชิ้น</option><option>แพ็ค</option></select><span class="lbl">ได้</span><input type="number" id="spc" inputmode="numeric" value="1" min="1" style="width:64px"><span class="lbl">ชิ้น</span></div>
@@ -553,7 +557,44 @@ let STAB="buy",SVIEW="front",SFIL="all",SQ="";
 const smsg=m=>{$("smsg").textContent=m||""};
 const sl=()=>E&&E.stock?E.stock:{groups:[],items:[],total:0,nbuy:0,unpriced:0};
 const epr=i=>(i.pm==="p"&&i.pr>0)?{p:i.pr,c:i.prc||1,promo:true}:{p:i.p,c:i.pc||1,promo:false};
-const sbuyText=()=>{const S=sl(),b=S.items.filter(i=>i.st==="buy");return "🛒 ของที่ต้องซื้อ\n"+(b.length?b.map(i=>{const e=epr(i);return `• ${i.name} ${i.q} ${i.un} — ${e.p>0?`${e.promo?"โปร ":""}${fx(e.p)} บาท/${i.un}${e.c>1?` (ได้ ${e.c} ชิ้น)`:""}${i.q>1?` = ${fx(e.p*i.q)}`:""}`:"ยังไม่ใส่ราคา"}`}).join("\n")+`\nรวมประมาณ ${fx(S.total)} บาท`:"ไม่มี")};
+// ---- สรุปของใช้ตามมุมมองที่เลือก (โค้ดชุดนี้ใช้ตรงกันทั้งบอทและหน้าเว็บ) ----
+function stockRows(items, o) {
+  const lv = h => h == null ? "u" : h <= 1 ? "r" : h === 2 ? "y" : "g", q = String(o.q || "").trim().toLowerCase(), f = o.f || "all";
+  return o.view === "back" ? items.filter(i => (o.tab === "buy") === (i.st === "buy"))
+    : items.filter(i => (f === "all" || lv(i.h) === f) && (!q || i.name.toLowerCase().includes(q))).sort((a, b) => (a.h ?? 0) - (b.h ?? 0));
+}
+function buildStockSummary(items, groups, o, today, H) {
+  const { ep, fx, ico } = H, lvl = h => h == null ? "u" : h <= 1 ? "r" : h === 2 ? "y" : "g";
+  const EM = { r: "🔴", y: "🟡", g: "🟢", u: "⚪" }, FL = { r: "🔴 ควรซื้อ", y: "🟡 ใกล้ซื้อ", g: "🟢 พอใช้", u: "⚪ ยังไม่ระบุ" };
+  const GN = { bath: "🛁 ห้องน้ำ", kit: "🍳 ครัว", oth: "📦 อื่นๆ" }, f = o.f || "all", q = String(o.q || "").trim();
+  const rows = stockRows(items, o); if (!rows.length) return "";
+  const state = i => i.h == null ? "" : i.h === 0 ? "หมดแล้ว" : `เหลือ ${i.h} ชิ้น`;
+  const byG = fn => groups.map(g => { const l = rows.filter(i => i.g === g.id); return l.length ? `${GN[g.id] || g.name} (${l.length})\n` + l.map(fn).join("\n") : ""; }).filter(Boolean).join("\n\n");
+  const shop = i => { const e = ep(i), s = state(i); return `☐ ${ico(i)} ${i.name}${s ? ` — ${s}` : ""} → ซื้อ ${i.q} ${i.un}` + (e.p > 0 ? ` ≈ ${fx(e.p * i.q)} บาท${e.promo ? " (โปร)" : ""}` : " (ยังไม่ใส่ราคา)"); };
+  const lst = i => `• ${ico(i)} ${i.name}${state(i) ? ` — ${state(i)}` : ""}`;
+  const withLv = i => `${EM[lvl(i.h)]} ${ico(i)} ${i.name}${i.h == null ? "" : ` — มี ${i.h} ชิ้น`}`;
+  let title, body, foot = "";
+  if (q) { title = `🔍 ค้นหา "${q}"${o.view !== "back" && f !== "all" ? ` · ${FL[f]}` : ""}`; body = rows.map(withLv).join("\n"); }
+  else if (o.view === "back" && o.tab === "buy") { title = "🛒 รายการที่ต้องซื้อ"; body = byG(shop); }
+  else if (o.view === "back") { title = "✅ ของที่ยังมีอยู่"; body = byG(withLv); }
+  else if (f === "r") { title = "🔴 ของที่ควรซื้อ (เหลือ 0–1 ชิ้น)"; body = byG(shop); }
+  else if (f === "y") { title = "🟡 ของที่ใกล้ถึงเวลาซื้อ (เหลือ 2 ชิ้น)"; body = byG(lst); foot = "💡 เหลือน้อยแล้ว ควรเตรียมซื้อเร็วๆ นี้"; }
+  else if (f === "g") { title = "🟢 ของที่ยังพอใช้ (เหลือ 3 ชิ้นขึ้นไป)"; body = byG(lst); }
+  else if (f === "u") { title = "⚪ ของที่ยังไม่ระบุจำนวน"; body = byG(lst); foot = "💡 ตั้งจำนวนที่หลังบ้าน หรือพิมพ์ ยังมี ไข่ 12 เพื่อให้สรุปแม่นขึ้น"; }
+  else {
+    const c = { r: 0, y: 0, g: 0, u: 0 }; rows.forEach(i => c[lvl(i.h)]++); title = "📦 สรุปของใช้ในบ้าน";
+    const sec = (k, t) => { const l = rows.filter(i => lvl(i.h) === k); return l.length ? `${EM[k]} ${t} (${l.length})\n` + l.map(lst).join("\n") : ""; };
+    body = `🔴 ${c.r} · 🟡 ${c.y} · 🟢 ${c.g}${c.u ? ` · ⚪ ${c.u}` : ""}\n\n` + [sec("r", "ควรซื้อ · เหลือ 0–1"), sec("y", "ใกล้ถึงเวลาซื้อ · เหลือ 2"), sec("g", "พอใช้ · เหลือ 3 ขึ้นไป"), sec("u", "ยังไม่ระบุจำนวน")].filter(Boolean).join("\n\n");
+  }
+  if (!q && ((o.view === "back" && o.tab === "buy") || (o.view !== "back" && f === "r"))) {
+    const tot = rows.reduce((t, i) => t + ep(i).p * i.q, 0), np = rows.filter(i => !(ep(i).p > 0)).length;
+    foot = tot > 0 ? `💰 รวมประมาณ ${fx(tot)} บาท` + (np ? ` (ยังไม่ใส่ราคา ${np} รายการ)` : "") : `💰 ยังไม่ใส่ราคา ${np} รายการ จึงยังคำนวณยอดรวมไม่ได้`;
+  }
+  return `${title}\n📅 ${today} · ${rows.length} รายการ\n\n${body}` + (foot ? `\n\n${foot}` : "");
+}
+const todayStr=()=>{const n=new Date();return `${n.getDate()} ${MS[n.getMonth()]} ${String((n.getFullYear()+543)%100).padStart(2,"0")}`};
+const sumBuild=o=>{const S=sl();return buildStockSummary(S.items,S.groups,o,todayStr(),{ep:epr,fx,ico})};
+const sbuyText=()=>sumBuild({view:"back",tab:"buy"});
 const sub=i=>{if(i.st!=="buy")return"";const e=epr(i);return e.p>0?`${e.promo?"🏷 โปร · ":""}${i.q} ${i.un} × ฿${fx(e.p)} = ฿${fx(e.p*i.q)}${e.c>1?` · ได้ ${e.c*i.q} ชิ้น (฿${fx(e.p/e.c)}/ชิ้น)`:""}`:""};
 const cmpTxt=i=>{if(!(i.p>0&&i.pr>0))return"";const a=i.p/(i.pc||1),b=i.pr/(i.prc||1),d=Math.abs(a-b);return `ต่อชิ้น: ปกติ ฿${fx(a)} · โปร ฿${fx(b)} → ${b<a?`✔ โปรถูกกว่า ฿${fx(d)}/ชิ้น`:b>a?`⚠ ปกติถูกกว่า ฿${fx(d)}/ชิ้น`:"เท่ากัน"}`};
 // ระดับของที่เหลือ: 0-1 แดง ควรซื้อ / 2 เหลือง ใกล้ถึงเวลาซื้อ / 3 ขึ้นไป เขียว พอใช้ / ไม่ได้ระบุ เทา
@@ -562,7 +603,7 @@ const LV={r:{e:"🔴",t:h=>h===0?"หมดแล้ว · ควรซื้อ
 const lvBadge=i=>{const L=LV[lvl(i.h)];return `${L.e} ${L.t(i.h)}`};
 const ICO=[[/สบู่/,"🧼"],[/ยาสีฟัน|แปรง/,"🪥"],[/แชมพู|ครีม|โฟม|เจล|โลชั่น/,"🧴"],[/ทิชชู่|กระดาษ/,"🧻"],[/ล้างจาน|น้ำยา|ฟองน้ำ/,"🧽"],[/ซักผ้า|ผงซัก|ปรับผ้า/,"🧺"],[/น้ำตาล/,"🍬"],[/เกลือ/,"🧂"],[/น้ำมัน/,"🛢️"],[/ข้าว/,"🍚"],[/มาม่า|บะหมี่|เส้น/,"🍜"],[/ไข่/,"🥚"],[/นม/,"🥛"],[/กาแฟ/,"☕"],[/น้ำ/,"💧"],[/ปลา|ทูน่า/,"🐟"],[/หมู|ไก่|เนื้อ/,"🍖"],[/ผัก/,"🥬"],[/ผลไม้/,"🍎"],[/ขนมปัง/,"🍞"]],GICO={bath:"🛁",kit:"🍳",oth:"📦"};
 const ico=i=>{const r=ICO.find(([re])=>re.test(i.name));return r?r[1]:(GICO[i.g]||"📦")};
-const sboardText=()=>{const by={r:[],y:[],g:[],u:[]};sl().items.forEach(i=>by[lvl(i.h)].push(i));const it=i=>`${i.name}${i.h==null?"":" "+i.h}${i.st==="buy"?" 🛒":""}`,sec=(k,e,t)=>by[k].length?`${e} ${t} (${by[k].length}): ${by[k].sort((a,b)=>(a.h??0)-(b.h??0)).map(it).join(", ")}`:null;return "📦 ของใช้ในบ้าน — เหลืออะไรบ้าง\n"+[sec("r","🔴","ควรซื้อ เหลือ 0–1"),sec("y","🟡","ใกล้ถึงเวลาซื้อ เหลือ 2"),sec("g","🟢","พอใช้ เหลือ 3 ขึ้นไป"),sec("u","⚪","ยังไม่ระบุจำนวน")].filter(Boolean).join("\n")+"\n\n(🛒 = อยู่ในรายการซื้อแล้ว)"};
+const sboardText=()=>sumBuild({view:"front",f:"all",q:""});
 // ===== หน้าบ้าน: ดูอย่างเดียว =====
 function card(i){const k=lvl(i.h),L=LV[k];return `<div class="sc lv-${k}"><div class="sic">${ico(i)}</div><div class="sbd"><b>${esc(i.name)}</b><div class="sbg">${L.e} ${L.t(i.h)}</div><div class="sbar"><i style="width:${i.h==null?0:Math.min(100,Math.round(i.h/6*100))}%"></i></div>${i.st==="buy"?`<div class="lbl" style="margin-top:4px">🛒 อยู่ในรายการซื้อ ${i.q} ${i.un}</div>`:""}</div><div class="scn"><b>${i.h==null?"–":i.h}</b><small>ชิ้น</small></div></div>`}
 function renderFront(){
@@ -571,6 +612,7 @@ function renderFront(){
   $("sfbuy").innerHTML=S.nbuy?`<div class="lbl" style="margin-top:10px">🛒 อยู่ในรายการซื้อ ${S.nbuy} รายการ · ประมาณ ฿${fx(S.total)} (จัดการที่หลังบ้าน)</div>`:"";
   const q=SQ.trim().toLowerCase(),rank={r:0,y:1,u:2,g:3},list=all.filter(i=>(SFIL==="all"||lvl(i.h)===SFIL)&&(!q||i.name.toLowerCase().includes(q)));
   $("sboard").innerHTML=S.groups.map(g=>{const l=list.filter(i=>i.g===g.id).sort((a,b)=>rank[lvl(a.h)]-rank[lvl(b.h)]||(a.h??0)-(b.h??0)||a.name.localeCompare(b.name,"th"));return l.length?`<div class="sgh">${esc(g.name)} <span class="lbl">(${l.length})</span></div>`+l.map(card).join(""):""}).join("")||`<div class="card"><p class="lbl" style="margin:0">ไม่พบรายการ${SFIL!=="all"||q?" ตามที่เลือก — กดปุ่ม ทั้งหมด เพื่อล้างตัวกรอง":""}</p></div>`;
+  updSum();
 }
 // ===== หลังบ้าน: จัดการ เพิ่ม/ลดจำนวน แก้ราคา =====
 const stp=(f,v,id,min)=>`<span class="stp"><button class="sb" data-st="${f}" data-d="-1" data-id="${id}" aria-label="ลด">−</button><input type="number" inputmode="numeric" data-sf="${f}" data-id="${id}" value="${v==null?"":v}" min="${min}" placeholder="–"><button class="sb" data-st="${f}" data-d="1" data-id="${id}" aria-label="เพิ่ม">+</button></span>`;
@@ -596,13 +638,25 @@ function renderStock(rows){
   if(!rows)return;
   const list=STAB==="buy"?buy:hv;
   $("slist").innerHTML=S.groups.map(g=>{const l=list.filter(i=>i.g===g.id);return l.length?`<div class="card"><h3>${esc(g.name)}</h3>${l.map(itemRow).join("")}</div>`:""}).join("")||`<div class="card"><p class="lbl" style="margin:0">${STAB==="buy"?"ยังไม่มีของที่ต้องซื้อ 🎉 ถ้าของใกล้หมดให้กด หมดแล้ว ที่รายการในแท็บ ยังมีอยู่":"ยังไม่มีรายการ เพิ่มได้ด้านล่าง"}</p></div>`;
+  updSum();
 }
 async function sact(body,rows){if(ebusy)return null;ebusy=true;const r=await ecall(body);ebusy=false;if(r){smsg("");renderE();renderStock(rows);const M={sadd:"เพิ่มรายการแล้ว ✓",sst:"อัปเดตสถานะแล้ว ✓",sdel:"ลบรายการแล้ว",sbought:"ซื้อแล้ว ✓"+(body.rec?" · บันทึกค่าใช้จ่ายแล้ว":"")}[body.op];if(M)toast(M)}else smsg($("err").textContent);return r}
 $("svw").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;SVIEW=b.dataset.v;$("svw").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("sfront").classList.toggle("hide",SVIEW!=="front");$("sback").classList.toggle("hide",SVIEW!=="back");renderStock(true)};
 $("sfsum").onclick=e=>{const b=e.target.closest("[data-f]");if(!b)return;SFIL=SFIL===b.dataset.f?"all":b.dataset.f;renderFront()};
 $("sfall").onclick=()=>{SFIL="all";SQ="";$("ssrch").value="";renderFront()};
 $("ssrch").oninput=e=>{SQ=e.target.value;renderFront()};
-$("sfshare").onclick=()=>toLine(sboardText());
+const FLB={all:"ทั้งหมด",r:"🔴 ควรซื้อ",y:"🟡 ใกล้ซื้อ",g:"🟢 พอใช้",u:"⚪ ยังไม่ระบุ"};
+const frontO=()=>({view:"front",f:SFIL,q:SQ}),backO=()=>({view:"back",tab:STAB});
+function updSum(){
+  const it=sl().items,nf=stockRows(it,frontO()).length,nb=stockRows(it,backO()).length,qq=SQ.trim();
+  $("sfshare").textContent=`💬 ส่งสรุป: ${FLB[SFIL]}${qq?` · "${qq}"`:""} (${nf}) เข้า LINE`;
+  $("sshare").textContent=`💬 ส่งสรุป: ${STAB==="buy"?"🛒 ต้องซื้อ":"✅ ยังมีอยู่"} (${nb}) เข้า LINE`;
+  $("sfprev").textContent=sumBuild(frontO())||"(ไม่มีรายการในมุมมองนี้)";$("sbprev").textContent=sumBuild(backO())||"(ไม่มีรายการในมุมมองนี้)";
+}
+const shareSum=o=>{const t=sumBuild(o);if(!t){toast("ไม่มีรายการให้ส่งในมุมมองนี้",true);return}toLine(t)};
+const copySum=async o=>{const t=sumBuild(o);if(!t){toast("ไม่มีรายการให้คัดลอก",true);return}try{await navigator.clipboard.writeText(t);toast("คัดลอกสรุปแล้ว ✓")}catch(e){toast("คัดลอกไม่ได้ ลองกดค้างที่ข้อความตัวอย่าง",true)}};
+$("sfshare").onclick=()=>shareSum(frontO());$("sfcopy").onclick=()=>copySum(frontO());
+$("sbcopy").onclick=()=>copySum(backO());
 $("stabs").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;STAB=b.dataset.s;renderStock(true)};
 $("slist").onclick=async e=>{
   const sb=e.target.closest("[data-st]");
@@ -625,7 +679,7 @@ $("sadd").onclick=async()=>{
   const st=$("sstat").value,r=await sact({op:"sadd",name:$("sn").value,g:$("sg").value,p:$("sp").value,pc:$("spc").value,pr:$("spr").value,prc:$("sprc").value,un:$("su").value,st,[st==="buy"?"q":"h"]:$("sq").value},true);
   if(r){$("sn").value=$("sp").value=$("spr").value="";$("sq").value=$("spc").value=$("sprc").value="1";STAB=st;renderStock(true)}
 };
-$("sshare").onclick=()=>toLine(sbuyText());
+$("sshare").onclick=()=>shareSum(backO());
 // ซ่อนเมนูล่างระหว่างเปิดหน้าต่างด้านล่าง กันเมนูบังปุ่ม
 const syncSheet=()=>document.body.classList.toggle("so",!!document.querySelector(".sheet.show"));
 document.querySelectorAll(".sheet").forEach(s=>new MutationObserver(syncSheet).observe(s,{attributes:true,attributeFilter:["class"]}));

@@ -168,6 +168,44 @@ function boardText(u) {
 }
 const perPc = (p, c) => c > 1 ? ` (ได้ ${c} ชิ้น ≈${fmtx(p / c)}/ชิ้น)` : "";
 const sline = i => { const e = ep(i); return `${i.name} ${i.q} ${i.un} — ` + (e.p > 0 ? `${e.promo ? "โปร " : ""}${fmtx(e.p)} บาท/${i.un}${perPc(e.p, e.c)}${i.q > 1 ? ` = ${fmtx(e.p * i.q)}` : ""}` : "ยังไม่ใส่ราคา"); };
+const ICO = [[/สบู่/, "🧼"], [/ยาสีฟัน|แปรง/, "🪥"], [/แชมพู|ครีม|โฟม|เจล|โลชั่น/, "🧴"], [/ทิชชู่|กระดาษ/, "🧻"], [/ล้างจาน|น้ำยา|ฟองน้ำ/, "🧽"], [/ซักผ้า|ผงซัก|ปรับผ้า/, "🧺"], [/น้ำตาล/, "🍬"], [/เกลือ/, "🧂"], [/น้ำมัน/, "🛢️"], [/ข้าว/, "🍚"], [/มาม่า|บะหมี่|เส้น/, "🍜"], [/ไข่/, "🥚"], [/นม/, "🥛"], [/กาแฟ/, "☕"], [/น้ำ/, "💧"], [/ปลา|ทูน่า/, "🐟"], [/หมู|ไก่|เนื้อ/, "🍖"], [/ผัก/, "🥬"], [/ผลไม้/, "🍎"], [/ขนมปัง/, "🍞"]], GICO = { bath: "🛁", kit: "🍳", oth: "📦" };
+const ico = i => { const r = ICO.find(([re]) => re.test(i.name)); return r ? r[1] : (GICO[i.g] || "📦"); };
+// ---- สรุปของใช้ตามมุมมองที่เลือก (โค้ดชุดนี้ใช้ตรงกันทั้งบอทและหน้าเว็บ) ----
+function stockRows(items, o) {
+  const lv = h => h == null ? "u" : h <= 1 ? "r" : h === 2 ? "y" : "g", q = String(o.q || "").trim().toLowerCase(), f = o.f || "all";
+  return o.view === "back" ? items.filter(i => (o.tab === "buy") === (i.st === "buy"))
+    : items.filter(i => (f === "all" || lv(i.h) === f) && (!q || i.name.toLowerCase().includes(q))).sort((a, b) => (a.h ?? 0) - (b.h ?? 0));
+}
+function buildStockSummary(items, groups, o, today, H) {
+  const { ep, fx, ico } = H, lvl = h => h == null ? "u" : h <= 1 ? "r" : h === 2 ? "y" : "g";
+  const EM = { r: "🔴", y: "🟡", g: "🟢", u: "⚪" }, FL = { r: "🔴 ควรซื้อ", y: "🟡 ใกล้ซื้อ", g: "🟢 พอใช้", u: "⚪ ยังไม่ระบุ" };
+  const GN = { bath: "🛁 ห้องน้ำ", kit: "🍳 ครัว", oth: "📦 อื่นๆ" }, f = o.f || "all", q = String(o.q || "").trim();
+  const rows = stockRows(items, o); if (!rows.length) return "";
+  const state = i => i.h == null ? "" : i.h === 0 ? "หมดแล้ว" : `เหลือ ${i.h} ชิ้น`;
+  const byG = fn => groups.map(g => { const l = rows.filter(i => i.g === g.id); return l.length ? `${GN[g.id] || g.name} (${l.length})\n` + l.map(fn).join("\n") : ""; }).filter(Boolean).join("\n\n");
+  const shop = i => { const e = ep(i), s = state(i); return `☐ ${ico(i)} ${i.name}${s ? ` — ${s}` : ""} → ซื้อ ${i.q} ${i.un}` + (e.p > 0 ? ` ≈ ${fx(e.p * i.q)} บาท${e.promo ? " (โปร)" : ""}` : " (ยังไม่ใส่ราคา)"); };
+  const lst = i => `• ${ico(i)} ${i.name}${state(i) ? ` — ${state(i)}` : ""}`;
+  const withLv = i => `${EM[lvl(i.h)]} ${ico(i)} ${i.name}${i.h == null ? "" : ` — มี ${i.h} ชิ้น`}`;
+  let title, body, foot = "";
+  if (q) { title = `🔍 ค้นหา "${q}"${o.view !== "back" && f !== "all" ? ` · ${FL[f]}` : ""}`; body = rows.map(withLv).join("\n"); }
+  else if (o.view === "back" && o.tab === "buy") { title = "🛒 รายการที่ต้องซื้อ"; body = byG(shop); }
+  else if (o.view === "back") { title = "✅ ของที่ยังมีอยู่"; body = byG(withLv); }
+  else if (f === "r") { title = "🔴 ของที่ควรซื้อ (เหลือ 0–1 ชิ้น)"; body = byG(shop); }
+  else if (f === "y") { title = "🟡 ของที่ใกล้ถึงเวลาซื้อ (เหลือ 2 ชิ้น)"; body = byG(lst); foot = "💡 เหลือน้อยแล้ว ควรเตรียมซื้อเร็วๆ นี้"; }
+  else if (f === "g") { title = "🟢 ของที่ยังพอใช้ (เหลือ 3 ชิ้นขึ้นไป)"; body = byG(lst); }
+  else if (f === "u") { title = "⚪ ของที่ยังไม่ระบุจำนวน"; body = byG(lst); foot = "💡 ตั้งจำนวนที่หลังบ้าน หรือพิมพ์ ยังมี ไข่ 12 เพื่อให้สรุปแม่นขึ้น"; }
+  else {
+    const c = { r: 0, y: 0, g: 0, u: 0 }; rows.forEach(i => c[lvl(i.h)]++); title = "📦 สรุปของใช้ในบ้าน";
+    const sec = (k, t) => { const l = rows.filter(i => lvl(i.h) === k); return l.length ? `${EM[k]} ${t} (${l.length})\n` + l.map(lst).join("\n") : ""; };
+    body = `🔴 ${c.r} · 🟡 ${c.y} · 🟢 ${c.g}${c.u ? ` · ⚪ ${c.u}` : ""}\n\n` + [sec("r", "ควรซื้อ · เหลือ 0–1"), sec("y", "ใกล้ถึงเวลาซื้อ · เหลือ 2"), sec("g", "พอใช้ · เหลือ 3 ขึ้นไป"), sec("u", "ยังไม่ระบุจำนวน")].filter(Boolean).join("\n\n");
+  }
+  if (!q && ((o.view === "back" && o.tab === "buy") || (o.view !== "back" && f === "r"))) {
+    const tot = rows.reduce((t, i) => t + ep(i).p * i.q, 0), np = rows.filter(i => !(ep(i).p > 0)).length;
+    foot = tot > 0 ? `💰 รวมประมาณ ${fx(tot)} บาท` + (np ? ` (ยังไม่ใส่ราคา ${np} รายการ)` : "") : `💰 ยังไม่ใส่ราคา ${np} รายการ จึงยังคำนวณยอดรวมไม่ได้`;
+  }
+  return `${title}\n📅 ${today} · ${rows.length} รายการ\n\n${body}` + (foot ? `\n\n${foot}` : "");
+}
+const sumStock = (u, o, now = new Date()) => { const s = stk(u), { Y, M, D } = bkk(now); return buildStockSummary(s.items, s.groups, o, shortHead(key(Y, M, D)), { ep, fx: fmtx, ico }); };
 function stockText(u) {
   const s = stk(u), buy = s.items.filter(i => i.st === "buy"), have = s.items.filter(i => i.st !== "buy"), np = buy.filter(i => !(ep(i).p > 0)).length;
   const gname = id => (s.groups.find(g => g.id === id) || { name: "อื่นๆ" }).name.replace(/^ของใช้(ใน)?/, "");
@@ -229,8 +267,14 @@ function stockCmd(u, t, now) {
   const run = (b, f) => { const r = stockOp(u, b, now); if (!r.err) save(); return r.err || r.ok + (f === false ? "" : `\nต้องซื้อรวม ${s.items.filter(i => i.st === "buy").length} รายการ ประมาณ ${fmtx(buyTotal(s))} บาท`); };
   const nf = n => `ไม่พบ "${n}" ในรายการของใช้ (พิมพ์ ของใช้ เพื่อดูรายการ)`;
   const cmp = f => f.p > 0 && f.pr > 0 ? `\nเทียบต่อชิ้น: ปกติ ${fmtx(f.p / (f.pc || 1))} · โปร ${fmtx(f.pr / (f.prc || 1))} บาท (${f.pr / (f.prc || 1) < f.p / (f.pc || 1) ? "โปรถูกกว่า" : "ปกติถูกกว่า หรือเท่ากัน"})` : "";
-  if (/^(ของใช้|ต้องซื้อ|ของที่ต้องซื้อ|รายการซื้อ)$/.test(t)) return stockText(u);
-  if (/^(ของเหลือ|เช็คของ|ตารางของใช้)$/.test(t)) return boardText(u);
+  if (t === "ของใช้") return stockText(u);
+  if (/^(ต้องซื้อ|ของที่ต้องซื้อ|รายการซื้อ)$/.test(t)) return sumStock(u, { view: "back", tab: "buy" }, now) || "🛒 ไม่มีของที่ต้องซื้อตอนนี้ 🎉";
+  if (/^(ของที่มี|ของมี|ของที่ยังมี)$/.test(t)) return sumStock(u, { view: "back", tab: "have" }, now) || "ยังไม่มีรายการของที่ยังมีอยู่";
+  if ((m = t.match(/^(?:ของเหลือ|เช็คของ|ตารางของใช้)(?:\s+(.+))?$/))) {
+    const a = (m[1] || "").trim(), F = { "ควรซื้อ": "r", "แดง": "r", "ใกล้ซื้อ": "y", "ใกล้หมด": "y", "เหลือง": "y", "พอใช้": "g", "เขียว": "g", "ยังไม่ระบุ": "u", "เทา": "u", "ทั้งหมด": "all", "": "all" };
+    const o = a in F ? { view: "front", f: F[a] } : { view: "front", f: "all", q: a };
+    return sumStock(u, o, now) || (a in F && a ? `ไม่มีของในกลุ่ม "${a}" ตอนนี้` : `ไม่พบ "${a}" ในรายการของใช้`);
+  }
   if ((m = t.match(/^(ใช้|เติม)\s+(.+?)(?:\s+(\d{1,4}))?$/))) {
     const f = sfind(s, m[2]); if (!f) return nf(m[2]);
     if (f.h == null) return `${f.name} ยังไม่ได้ระบุจำนวนที่มี ตั้งก่อนด้วย: ยังมี ${f.name} 12`;
@@ -534,7 +578,7 @@ const HELP = `วิธีใช้
 • สรุปวันนี้ — สรุป 1 วัน (เวร + ค่าใช้จ่ายของวันนี้)
 • สรุปรายวัน — รายงานค่าใช้จ่ายเป็นรายการ + รวมยอด พร้อมส่งต่อ (สรุปรายวัน 19 / 19-21 / 19/11)
 • สรุปเดือนนี้ — สรุป 1 เดือน (เวร + ค่าใช้จ่าย + ยอดคงเหลือ/งบ)
-• ของเหลือ — ดูของที่เหลือ แยก 🔴 ควรซื้อ (0–1) 🟡 ใกล้ซื้อ (2) 🟢 พอใช้ (3+) / ใช้ ไข่ 2 ลดจำนวน / เติม ไข่ 6 เพิ่มจำนวน
+• ของเหลือ — สรุปของที่เหลือ แยก 🔴 ควรซื้อ (0–1) 🟡 ใกล้ซื้อ (2) 🟢 พอใช้ (3+) · เลือกดูเฉพาะกลุ่ม: ของเหลือ ควรซื้อ / ใกล้ซื้อ / พอใช้ / ชื่อของ · ต้องซื้อ = รายการซื้อพร้อมราคารวม · ของที่มี / ใช้ ไข่ 2 ลดจำนวน / เติม ไข่ 6 เพิ่มจำนวน
 • ของใช้ — ดูรายการ ต้องซื้อ / ยังมีอยู่ (หมด ไข่ 2 / ซื้อแล้ว ไข่ / ราคา ไข่ 120 แพ็ค 30 [30=ได้กี่ชิ้น] / โปร ไข่ 100 แพ็ค 30 / ใช้ราคาโปร ไข่ / เพิ่มของ ครัว น้ำตาล 30 / ยังมี ไข่ 12 / จำนวน ไข่ 3 / ลบของ ไข่)
 • ตาราง — ดูเวรเดือนนี้\n• ปฏิทิน — ขอลิงก์ปฏิทิน (บอทจะถามว่าจะใช้ ปฏิทินเวร หรือ ปฏิทินค่าใช้จ่าย)\n• ลิงก์ใหม่ — เปลี่ยนลิงก์ปฏิทิน
 • ลบ 16 — ล้างเวรวันที่ 16
@@ -778,7 +822,7 @@ function api(req, res, t, act, url) {
     } catch { send(400, { error: "bad request" }); }
   });
 }
-module.exports = { handle, outbox };
+module.exports = { handle, outbox, sumStock, buildStockSummary, stockRows };
 if (require.main === module) {
   if (!SECRET || !TOKEN) { console.error("ตั้งค่าไม่ครบ ยังไม่ได้ใส่ใน Environment:", [!SECRET && "LINE_CHANNEL_SECRET", !TOKEN && "LINE_CHANNEL_ACCESS_TOKEN"].filter(Boolean).join(", ")); process.exit(1); }
   let host = "-"; try { host = new URL(SB_URL).host; } catch {}

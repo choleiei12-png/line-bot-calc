@@ -51,7 +51,7 @@ function calc(u, Y, M) {
     if (t.kind === "x") r.nx++; else if (t.kind === "o") { r.no++; r.mo += t.rate; } else { r.ns++; r.ms += t.rate; }
   });
   r.oth = u.other.reduce((s, o) => s + o.amt, 0); r.total = r.ms + r.mo + r.oth; r.exp = (u.expense || []).reduce((s, o) => s + o.amt, 0); r.net = r.total - r.exp;
-  const eb = ex(u); r.cal = expMonth(eb, Y, M).total; r.budget = eb.budget || 0; r.spent = r2(r.exp + r.cal); r.left = r2(r.total - r.spent);
+  const eb = ex(u); r.cal = expMonth(eb, Y, M).total; r.inc = incMonth(eb, Y, M).total; r.budget = eb.budget || 0; r.spent = r2(r.exp + r.cal); r.left = r2(r.total + r.inc - r.spent);
   r.over = r.budget && r.cal > r.budget ? r2(r.cal - r.budget) : 0; r.bleft = r.budget ? r2(r.budget - r.cal) : 0; return r;
 }
 function monthData(u, Y, M) {
@@ -79,7 +79,7 @@ const asking = new Map(); // id -> { t: เวลา, kind: "cal" | "sum", mo } 
 const ASKSUM = "จะสรุปอะไร?\n1. สรุปเวร\n2. สรุปค่าใช้จ่าย\n\nพิมพ์ 1 หรือ 2 (หรือพิมพ์ เวร / ค่าใช้จ่าย)";
 function shiftSummary(u, Y, mo) {
   const c = calc(u, Y, mo);
-  return `สรุป ${MN[mo]} ${Y + 543}\nเวรปกติ ${c.ns} เวร: ${fmt(c.ms)}\nOT ${c.no} เวร: ${fmt(c.mo)}\nรายได้อื่น: ${fmt(c.oth)}\nวันหยุด ${c.nx} วัน\nรวม ${fmt(c.total)} บาท${c.exp ? `\nรายจ่ายประจำ ${fmt(c.exp)} บาท` : ""}${c.cal ? `\nค่าใช้จ่ายจากปฏิทิน ${fmtx(c.cal)} บาท` : ""}${c.spent ? `\nยอดคงเหลือ ${fmtx(c.left)} บาท${c.left < 0 ? " ⚠ ติดลบ (ใช้เกินรายได้)" : ""}` : ""}${c.budget ? "\n" + budgetTxt(c.budget, c.cal) : ""}`;
+  return `สรุป ${MN[mo]} ${Y + 543}\nเวรปกติ ${c.ns} เวร: ${fmt(c.ms)}\nOT ${c.no} เวร: ${fmt(c.mo)}\nรายได้อื่น: ${fmt(c.oth)}\nวันหยุด ${c.nx} วัน\nรวม ${fmt(c.total)} บาท${c.inc ? `\nรายรับเพิ่มเติม ${fmtx(c.inc)} บาท` : ""}${c.exp ? `\nรายจ่ายประจำ ${fmt(c.exp)} บาท` : ""}${c.cal ? `\nค่าใช้จ่ายจากปฏิทิน ${fmtx(c.cal)} บาท` : ""}${c.spent || c.inc ? `\nยอดคงเหลือ ${fmtx(c.left)} บาท${c.left < 0 ? " ⚠ ติดลบ (ใช้เกินรายได้)" : ""}` : ""}${c.budget ? "\n" + budgetTxt(c.budget, c.cal) : ""}`;
 }
 const ASK = "จะใช้ปฏิทินอะไร?\n1. ปฏิทินเวร\n2. ปฏิทินค่าใช้จ่าย\n\nพิมพ์ 1 หรือ 2 (หรือพิมพ์ชื่อปฏิทินก็ได้)";
 const C0 = () => [["b","อาหารเช้า","#f5b83d"],["l","อาหารกลางวัน","#ee8a4b"],["d","อาหารเย็น","#3b2fd8"],["k","เครื่องดื่ม","#17a589"],["s","ของว่าง","#e0457b"],["fu","ค่าน้ำมัน","#e5484d"],["tr","ค่าเดินทาง","#2e86c1"],["hh","ของใช้","#0ea5a4"],["o","ค่าใช้จ่ายอื่นๆ","#9a97b3"]].map(([id,name,color]) => ({id,name,color}));
@@ -143,6 +143,32 @@ function expMonth(e, Y, M) {
     days[d] = l; l.forEach(x => { by[x.c] = (by[x.c] || 0) + x.a; const mm = menus[x.c] || (menus[x.c] = {}), nm = (x.n || "").trim(); mm[nm] = r2((mm[nm] || 0) + x.a); total += x.a; n++; });
   }
   return { days, by, menus, zero, total: r2(total), n };
+}
+// ===== รายรับเพิ่มเติมรายเดือน (บวกเข้ายอดเงินของเดือนนั้น เช่น โบนัส เบี้ยเลี้ยง ขายของ) =====
+const incKey = (Y, M) => `${Y}-${pad(M + 1)}`;
+function incMonth(e, Y, M) {
+  const list = (e.inc && e.inc[incKey(Y, M)]) || [];
+  return { list, total: r2(list.reduce((s, x) => s + x.a, 0)) };
+}
+function addInc(e, Y, M, amt, note) {
+  amt = Math.min(1e8, r2(+amt)); if (!(amt > 0)) return { err: "ต้องใส่จำนวนเงินมากกว่า 0" };
+  if (!e.inc) e.inc = {};
+  const l = e.inc[incKey(Y, M)] || (e.inc[incKey(Y, M)] = []);
+  if (l.length >= 50) return { err: "เดือนนี้มีรายรับเพิ่มเติมเยอะเกินไป (สูงสุด 50 รายการ)" };
+  l.push({ i: newId(), a: amt, n: String(note || "").trim().slice(0, 40) });
+  return { ok: true };
+}
+function delInc(e, Y, M, id) {
+  const k = incKey(Y, M), l = ((e.inc && e.inc[k]) || []).filter(x => x.i !== id);
+  if (l.length) e.inc[k] = l; else if (e.inc) delete e.inc[k];
+}
+function balText(u, Y, M) {
+  const c = calc(u, Y, M), l = incMonth(ex(u), Y, M).list;
+  return `ยอดเงิน ${MN[M]} ${Y + 543}\nรายได้จากเวร/รายได้อื่น ${fmtx(c.total)} บาท`
+    + (c.inc ? `\nรายรับเพิ่มเติม +${fmtx(c.inc)} บาท` + l.map((x, i) => `\n  ${i + 1}. ${x.n || "ไม่ระบุ"} ${fmtx(x.a)}`).join("") : "")
+    + (c.exp ? `\nรายจ่ายประจำ −${fmtx(c.exp)} บาท` : "") + (c.cal ? `\nค่าใช้จ่ายจากปฏิทิน −${fmtx(c.cal)} บาท` : "")
+    + `\nยอดคงเหลือ ${fmtx(c.left)} บาท${c.left < 0 ? " ⚠ ติดลบ (ใช้เกินรายได้)" : ""}`
+    + (c.left < 0 ? "\n\nได้เงินเพิ่ม? พิมพ์ เช่น รายรับ 500 โบนัส เพื่อบวกเข้ายอดเดือนนี้" : "");
 }
 // ===== ของใช้ในบ้าน: ต้องซื้อ / ยังมีอยู่ (ราคาปกติ / ราคาโปร, ราคานี้ได้กี่ชิ้น, จำนวนที่มีเป็นชิ้น) =====
 const G0 = () => [["bath", "ของใช้ในห้องน้ำ"], ["kit", "ของใช้ในครัว"], ["oth", "ของใช้อื่นๆ"]].map(([id, name]) => ({ id, name }));
@@ -322,8 +348,9 @@ function stockCmd(u, t, now) {
   return null;
 }
 function expData(u, Y, M) {
-  const e = ex(u), m = expMonth(e, Y, M);
-  return { Y, M, days: m.days, zero: m.zero, cats: e.cats, budget: e.budget || 0, sum: { total: m.total, n: m.n, by: m.by, menus: m.menus }, stock: stockData(u) };
+  const e = ex(u), m = expMonth(e, Y, M), c = calc(u, Y, M);
+  return { Y, M, days: m.days, zero: m.zero, cats: e.cats, budget: e.budget || 0, sum: { total: m.total, n: m.n, by: m.by, menus: m.menus }, stock: stockData(u),
+    inc: incMonth(e, Y, M).list, bal: { shift: c.total, inc: c.inc, fixed: c.exp, spent: c.cal, left: c.left } };
 }
 function expBreakdown(e, by, menus) {
   const L = Object.keys(by).map(id => [id, catOf(e, id).name, by[id]]).sort((a, b) => b[2] - a[2]);
@@ -334,7 +361,8 @@ function expSummary(u, Y, M) {
   const e = ex(u), m = expMonth(e, Y, M);
   if (!m.n) return `ยังไม่มีค่าใช้จ่าย ${MN[M]} ${Y + 543}\nพิมพ์ เช่น จ่าย กลางวัน 60 ข้าวมันไก่`;
   return `ค่าใช้จ่าย ${MN[M]} ${Y + 543}\n` + expBreakdown(e, m.by, m.menus) + `\nรวม ${fmtx(m.total)} บาท (${m.n} รายการ)`
-    + (e.budget ? "\n" + budgetTxt(e.budget, m.total) : "");
+    + (e.budget ? "\n" + budgetTxt(e.budget, m.total) : "")
+    + (c => c.total || c.inc ? "\n\n" + balText(u, Y, M) : "")(calc(u, Y, M));
 }
 // รายการจ่ายรายวัน: ทั้งเดือน / วันเดียว / หลายวัน / ช่วงวัน แล้วสรุปรวมให้
 const BADDAY = "รูปแบบวันที่ไม่ถูกต้อง ตัวอย่าง: รายการจ่าย 16 / รายการจ่าย 16 18 20 / รายการจ่าย 16-20 / รายการจ่าย 16/11 / รายการจ่าย เดือน 9";
@@ -392,6 +420,16 @@ function expAdd(u, text, now) {
 function expCmd(u, text, now) {
   const t = text.trim(), { Y, M } = bkk(now); let m;
   if ((m = t.match(/^จ่าย\s+([\s\S]+)$/))) return expAdd(u, m[1], now);
+  if ((m = t.match(/^(?:รายรับ|รับเพิ่ม)\s+(\d[\d,]*(?:\.\d+)?)(?:\s+(.+))?$/))) { // รายรับ 500 โบนัส — บวกเข้ายอดเดือนนี้
+    const r = addInc(ex(u), Y, M, m[1].replace(/,/g, ""), m[2]); if (r.err) return r.err; save();
+    return `เพิ่มรายรับ ${fmtx(m[1].replace(/,/g, ""))} บาท${m[2] ? ` (${m[2].trim().slice(0, 40)})` : ""} เข้ายอด ${MN[M]} ${Y + 543} แล้ว\n\n` + balText(u, Y, M);
+  }
+  if ((m = t.match(/^ลบรายรับ\s+(\d{1,2})$/))) {
+    const e = ex(u), l = incMonth(e, Y, M).list, x = l[+m[1] - 1]; if (!x) return `ไม่พบรายรับรายการที่ ${m[1]} ของเดือนนี้ (มี ${l.length} รายการ)`;
+    delInc(e, Y, M, x.i); save(); return `ลบรายรับ ${x.n || "ไม่ระบุ"} ${fmtx(x.a)} บาทแล้ว\n\n` + balText(u, Y, M);
+  }
+  if (t === "รายรับ") return balText(u, Y, M);
+  if ((m = t.match(/^(?:ยอดเงิน|ยอดคงเหลือ)\s*(\d{1,2})?$/))) { const mo = m[1] ? +m[1] - 1 : M; return mo < 0 || mo > 11 ? "เดือนต้องเป็น 1–12" : balText(u, Y, mo); }
   if ((m = t.match(/^(?:ไม่จ่าย|ไม่มีค่าใช้จ่าย)(?:\s+(.+))?$/))) {
     const e = ex(u), keys = m[1] ? parseDayArgs(m[1].trim(), Y, M) : [key(Y, M, bkk(now).D)];
     if (!keys) return "รูปแบบวันที่ไม่ถูกต้อง ตัวอย่าง: ไม่จ่าย / ไม่จ่าย 16 / ไม่จ่าย 16-18 / ไม่จ่าย 16/11";
@@ -608,6 +646,7 @@ const HELP = `วิธีใช้
 • ลบจ่าย 16  หรือ  ลบจ่าย 16 2 (ลบรายการที่ 2 ของวันที่ 16)
 • หมวด / เพิ่มหมวด ชานม / ลบหมวด ชานม
 • งบ 15000 — ตั้งงบต่อเดือน
+• รายรับ 500 โบนัส — เพิ่มรายรับเข้ายอดเงินเดือนนี้ (ใช้ตอนยอดติดลบแล้วได้เงินเพิ่มมา) · รายรับ = ดูรายการ · ลบรายรับ 2 · ยอดเงิน / ยอดเงิน 9 = ดูยอดคงเหลือ
 
 ทีม / แลกเวร
 • สร้างทีม ตึก5 — แล้วส่งรหัสทีมเข้ากลุ่มให้เพื่อน
@@ -813,6 +852,8 @@ function api(req, res, t, act, url) {
           if (b.on && !set) return send(400, { error: "วันที่เลือกมีรายการค่าใช้จ่ายอยู่แล้ว" });
         } else if (b.op === "catdel") x.cats = x.cats.filter(i => i.id !== b.id);
         else if (b.op === "budget") x.budget = Math.min(1e8, Math.max(0, r2(+b.amt || 0)));
+        else if (b.op === "incadd") { const r = addInc(x, Y, M, b.amt, str(b.note, 40)); if (r.err) return send(400, { error: r.err }); }
+        else if (b.op === "incdel") delInc(x, Y, M, String(b.id));
         else if (/^s(add|upd|st|del|bought|adj)$/.test(b.op)) { const r = stockOp(u, b, new Date()); if (r.err) return send(400, { error: r.err }); }
         else return send(400, { error: "bad op" });
         save(); return send(200, expData(u, Y, M));

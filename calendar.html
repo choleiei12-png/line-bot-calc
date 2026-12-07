@@ -222,7 +222,8 @@ main section{animation:fadeUp .3s ease both}
 </div>
 
 <div id="expApp" class="hide">
-<section id="edash"><div class="stats" id="estats"><div class="sk big"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div><div class="card" id="esum" style="margin-top:12px"></div></section>
+<section id="edash"><div class="stats" id="estats"><div class="sk big"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div><div class="card" id="esum" style="margin-top:12px"></div>
+<div class="card" id="einc" style="margin-top:12px"><h3>💰 ยอดเงินและรายรับเพิ่มเติม</h3><div id="eincb"></div><p class="lbl" style="margin:10px 0 0">ได้เงินเพิ่ม เช่น โบนัส เบี้ยเลี้ยง ขายของ — เพิ่มเข้ามาบวกกับยอดเดือนนี้ได้ แม้ยอดจะติดลบอยู่</p><div class="add"><input type="number" id="eia" inputmode="decimal" placeholder="บาท" style="width:100px"><input type="text" id="ein" placeholder="รายการ เช่น โบนัส" maxlength="40" style="flex:1;min-width:0"><button id="eiadd">เพิ่ม</button></div></div></section>
 <section id="ecal" class="card hide"><div class="cal" id="egrid"></div><div class="legend" id="elegend"></div>
 <p class="lbl" style="margin:12px 0 0">แตะวันที่เพื่อเพิ่ม/ลบค่าใช้จ่าย เลือกประเภทแล้วใส่เมนูกับราคา หรือกด "ไม่มีค่าใช้จ่ายวันนี้" (ยอด 0) ข้อมูลตรงกับที่พิมพ์ในแชท LINE (เช่น จ่าย กลางวัน 60 ข้าวมันไก่)</p></section>
 <section id="eday" class="hide">
@@ -269,7 +270,7 @@ main section{animation:fadeUp .3s ease both}
  </div>
 </section>
 </div>
-<p class="lbl" style="text-align:center;margin:18px 0 0">เวอร์ชันหน้าเว็บ 23 พ.ย. 2569 (ของใช้: หน้าบ้าน/หลังบ้าน)</p>
+<p class="lbl" style="text-align:center;margin:18px 0 0">เวอร์ชันหน้าเว็บ 7 ธ.ค. 2569 (ยอดเงิน + รายรับเพิ่มเติม)</p>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
 <button class="fab hide" id="fab" aria-label="เพิ่มรายการวันนี้">＋</button>
@@ -307,7 +308,7 @@ const EMO={m:"☀️",a:"🌇",n:"🌙",x:"🛌"};
 const btxt=(b,spent)=>b?(spent>b?`⚠ เกินงบ ${fx(spent-b)} บาท (งบ ${fx(b)})`:`งบ ${fx(b)} บาท · ยอดคงเหลือ ${fx(b-spent)} บาท`):"";
 function cards(){
   const s=D.sum,bt=s.bt||{},L=[];
-  L.push({id:"net",big:1,ic:"💎",c:"#ffffff",l:"ยอดคงเหลือเดือนนี้",v:"฿"+fmt(s.left),sub:`รายได้ ฿${fmt(s.total)} · ค่าใช้จ่าย ฿${fmt(s.spent)}`});
+  L.push({id:"net",big:1,ic:"💎",c:"#ffffff",l:"ยอดคงเหลือเดือนนี้",v:(s.left<0?"-":"")+"฿"+fmt(Math.abs(s.left)),sub:`รายได้ ฿${fmt(s.total)}${s.inc?` + รายรับเพิ่ม ฿${fmt(s.inc)}`:""} · ค่าใช้จ่าย ฿${fmt(s.spent)}`});
   L.push({id:"inc",ic:"💳",c:"#0b6aa2",l:"รายได้รวมทั้งหมด",v:"฿"+fmt(s.total)});
   L.push({id:"exp",ic:"👛",c:"#e5484d",l:"รายจ่ายทั้งหมด",v:"฿"+fmt(s.spent),sub:s.cal?`ประจำ ฿${fmt(s.exp)} · ปฏิทิน ฿${fmt(s.cal)}`:""});
   if(s.budget)L.push({id:"bud",ic:"🎯",c:s.over?"#e5484d":"#17a589",l:s.over?"เกินงบ":"ยอดคงเหลือ (งบ)",v:"฿"+fmt(Math.abs(s.bleft)),sub:`งบ ฿${fmt(s.budget)} · ใช้ไป ฿${fmt(s.cal)}`});
@@ -322,7 +323,7 @@ function repRows(){
   const s=D.sum,bt=s.bt||{},R=[["รายได้","","","h"]];
   D.other.forEach(o=>R.push([o.name,"",o.amt,""]));
   D.types.filter(t=>t.kind!=="x").forEach(t=>{const b=bt[t.id];if(b&&b.n)R.push([t.name,b.n+" เวร",b.amt,""])});
-  R.push(["รายได้รวม","",s.total,"t"],["รายจ่าย","","","h"]);
+  R.push(["รายได้รวม","",s.total,"t"]);if(s.inc)R.push(["รายรับเพิ่มเติม","",s.inc,""]);R.push(["รายจ่าย","","","h"]);
   (D.expense||[]).forEach(o=>R.push([o.name,"",o.amt,""]));
   if(s.cal)R.push(["ค่าใช้จ่ายจากปฏิทิน","",s.cal,""]);
   R.push(["รายจ่ายรวม","",s.spent,"t"],["ยอดคงเหลือ","",s.left,"t"]);
@@ -386,7 +387,7 @@ $("tadd").onclick=async()=>{if(await act("type",{op:"add",name:$("tn").value,sho
 $("oadd").onclick=async()=>{if(await act("other",{op:"add",name:$("on").value,amt:$("oa").value},true)){$("on").value=$("oa").value=""}};
 $("other").onclick=e=>{const b=e.target.closest("[data-od]");if(b)act("other",{op:"delete",name:b.dataset.od},true)};
 const toLine=t=>{const u="https://line.me/R/msg/text/?"+encodeURIComponent(t);if(!window.open(u,"_blank"))location.href=u};
-$("shareSum").onclick=()=>{const s=D.sum;toLine(`สรุปรายได้ ${MN[D.M]} ${D.Y+543}\nเวรปกติ ${s.ns} เวร: ${fmt(s.ms)} บาท\nOT ${s.no} เวร: ${fmt(s.mo)} บาท\nรายได้อื่น: ${fmt(s.oth)} บาท\nรวม ${fmt(s.total)} บาท${s.exp?`\nรายจ่ายประจำ ${fmt(s.exp)} บาท`:""}${s.cal?`\nค่าใช้จ่ายจากปฏิทิน ${fx(s.cal)} บาท`:""}${s.spent?`\nยอดคงเหลือ ${fx(s.left)} บาท${s.left<0?" ⚠ ติดลบ":""}`:""}${s.budget?"\n"+btxt(s.budget,s.cal):""}`)};
+$("shareSum").onclick=()=>{const s=D.sum;toLine(`สรุปรายได้ ${MN[D.M]} ${D.Y+543}\nเวรปกติ ${s.ns} เวร: ${fmt(s.ms)} บาท\nOT ${s.no} เวร: ${fmt(s.mo)} บาท\nรายได้อื่น: ${fmt(s.oth)} บาท\nรวม ${fmt(s.total)} บาท${s.inc?`\nรายรับเพิ่มเติม ${fx(s.inc)} บาท`:""}${s.exp?`\nรายจ่ายประจำ ${fmt(s.exp)} บาท`:""}${s.cal?`\nค่าใช้จ่ายจากปฏิทิน ${fx(s.cal)} บาท`:""}${s.spent||s.inc?`\nยอดคงเหลือ ${fx(s.left)} บาท${s.left<0?" ⚠ ติดลบ":""}`:""}${s.budget?"\n"+btxt(s.budget,s.cal):""}`)};
 $("shareSch").onclick=()=>{const L=Object.keys(D.days).map(Number).sort((a,b)=>a-b).map(d=>d+" "+D.days[d].map(tp).filter(Boolean).map(alias).join(" "));
   toLine(`ตารางเวร ${MN[D.M]} ${D.Y+543}\n`+(L.join("\n")||"(ยังไม่มีเวร)"))};
 $("impBtn").onclick=async()=>{const r=await act("import",{text:$("imp").value},true);if(!r)return;
@@ -429,7 +430,7 @@ $("tbody").onclick=async e=>{
 };
 // ---- ปฏิทินค่าใช้จ่าย ----
 let E=null,MODE="shift",ecur=null,ebusy=false;
-const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"],fx=n=>(+n).toLocaleString("th-TH",{maximumFractionDigits:2}),cp=n=>n>=10000?(Math.round(n/100)/10)+"k":fx(n);
+const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"],fx=n=>(+n).toLocaleString("th-TH",{maximumFractionDigits:2}),cp=n=>n>=10000?(Math.round(n/100)/10)+"k":fx(n),bm=n=>(n<0?"-":"")+"฿"+fx(Math.abs(n));
 const NOC={id:"",name:"ไม่มีหมวด",color:"#9a97b3"},ecat=id=>(E&&E.cats&&E.cats.find(c=>c.id===id))||NOC;
 const EEMO={b:"🍳",l:"🍱",d:"🍲",k:"🥤",s:"🍪",fu:"⛽",tr:"🚌",hh:"🧴",o:"🧾"};
 const emsg=m=>{$("emsg").textContent=m||""};
@@ -446,7 +447,9 @@ async function loadE(y,m){
 }
 function ecards(){
   const s=E.sum,nd=Object.keys(E.days).length,nz=(E.zero||[]).length,tracked=nd+nz,over=E.budget&&s.total>E.budget,L=[];
-  L.push({big:1,ic:"🍽️",c:"#ffffff",l:"ค่าใช้จ่ายเดือนนี้",v:"฿"+fx(s.total),sub:`${s.n} รายการ · ${nd} วัน`});
+  const b=E.bal;
+  if(b){const neg=b.left<0;L.push({big:1,ic:neg?"⚠️":"💎",c:neg?"#e5484d":"#ffffff",l:neg?"ยอดเงินเดือนนี้ (ติดลบ)":"ยอดเงินคงเหลือเดือนนี้",v:bm(b.left),sub:`รายรับ ฿${fx(b.shift+b.inc)}${b.inc?` (เพิ่มเติม ฿${fx(b.inc)})`:""} · ใช้ไป ฿${fx(b.fixed+b.spent)}`})}
+  L.push({big:!b,ic:"🍽️",c:"#ffffff",l:"ค่าใช้จ่ายเดือนนี้",v:"฿"+fx(s.total),sub:`${s.n} รายการ · ${nd} วัน`});
   if(E.budget)L.push({ic:"🎯",c:over?"#e5484d":"#17a589",l:over?"⚠ เกินงบ":"ยอดคงเหลือ",v:"฿"+fx(Math.abs(E.budget-s.total)),sub:`งบ ฿${fx(E.budget)} · ใช้ไป ฿${fx(s.total)}`});
   if(s.total>0)L.push({ic:"📊",c:"#0b6aa2",l:"เฉลี่ยต่อวัน",v:"฿"+fx(s.total/dimE()),sub:`หาร ${dimE()} วันของเดือน`});
   if(nz)L.push({ic:"🙌",c:"#17a589",l:"วันที่ไม่มีค่าใช้จ่าย",v:`${nz} วัน`});
@@ -457,11 +460,13 @@ function ecards(){
 }
 function renderE(){
   $("mt").textContent=`${MN[E.M]} ${E.Y+543}`;const s=E.sum,over=E.budget&&s.total>E.budget;
-  $("estats").innerHTML=(over?`<div class="warn">⚠ ค่าใช้จ่ายเกินงบ ฿${fx(s.total-E.budget)} (งบ ฿${fx(E.budget)})</div>`:"")+ecards().map(c=>`<div class="st${c.big?" big":""}"><div class="ic" style="background:${c.c}33">${c.ic}</div><div><small>${esc(c.l)}</small><b>${esc(c.v)}</b>${c.sub?`<i>${esc(c.sub)}</i>`:""}</div></div>`).join("");
+  const neg=E.bal&&E.bal.left<0;
+  $("estats").innerHTML=(neg?`<div class="warn">⚠ ยอดเงินเดือนนี้ติดลบ ฿${fx(-E.bal.left)} — ถ้าได้เงินเพิ่ม เพิ่มรายรับได้ที่การ์ด "ยอดเงินและรายรับเพิ่มเติม" ด้านล่าง</div>`:"")+(over?`<div class="warn">⚠ ค่าใช้จ่ายเกินงบ ฿${fx(s.total-E.budget)} (งบ ฿${fx(E.budget)})</div>`:"")+ecards().map(c=>`<div class="st${c.big?" big":""}"><div class="ic" style="background:${c.c}33">${c.ic}</div><div><small>${esc(c.l)}</small><b>${esc(c.v)}</b>${c.sub?`<i>${esc(c.sub)}</i>`:""}</div></div>`).join("");
   const ids=Object.keys(s.by).sort((a,b)=>s.by[b]-s.by[a]);
   const mrows=id=>Object.entries((s.menus&&s.menus[id])||{}).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="row sub"><span class="lbl">${n?esc(n):"ไม่ระบุเมนู"}</span><span class="lbl">${fx(v)}</span></div>`).join("");
   $("esum").innerHTML=(E.budget?`<div class="bar${over?" over":""}"><i style="width:${Math.min(100,s.total/E.budget*100)}%"></i></div><div class="lbl" style="margin-bottom:10px;${over?"color:#e5484d;font-weight:700":""}">${btxt(E.budget,s.total)}</div>`:"")
     +(ids.length?`<h3>แยกประเภทและเมนู</h3>`+ids.map(id=>{const c=ecat(id);return `<div class="row"><span><span class="sw" style="background:${c.color}"></span>${esc(c.name)}</span><b>${fx(s.by[id])}</b></div>${mrows(id)}`}).join(""):'<p class="lbl" style="margin:0">ยังไม่มีรายการ แตะวันที่ในปฏิทินเพื่อเพิ่ม</p>');
+  renderInc();
   const first=new Date(E.Y,E.M,1).getDay(),dim=dimE(),n=new Date();
   let h=DOW.map((d,i)=>`<div class="dow s${i}">${d}</div>`).join("")+'<div class="day empty"></div>'.repeat(first);
   for(let d=1;d<=dim;d++){const td=d===n.getDate()&&E.M===n.getMonth()&&E.Y===n.getFullYear(),l=E.days[d]||[],tot=l.reduce((a,x)=>a+x.a,0),by={};
@@ -481,7 +486,17 @@ function renderDay(){
   $("ecat").innerHTML=E.cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
   if(v&&E.cats.some(c=>c.id===v))$("ecat").value=v;
 }
+function renderInc(){const b=E.bal;if(!b)return;const l=E.inc||[],neg=b.left<0,
+  row=(t,v,c)=>`<div class="row"><span>${t}</span><b${c?` style="color:${c}"`:""}>${v}</b></div>`;
+  $("eincb").innerHTML=row("รายได้จากเวร/รายได้อื่น","฿"+fx(b.shift))
+   +row("รายรับเพิ่มเติม","+฿"+fx(b.inc),b.inc?"#17a589":"")
+   +l.map(x=>`<div class="row sub" style="align-items:center"><span class="lbl">${x.n?esc(x.n):"ไม่ระบุ"}</span><span style="display:flex;align-items:center"><span class="lbl">+${fx(x.a)}</span><button class="del" data-ei="${x.i}" aria-label="ลบ">×</button></span></div>`).join("")
+   +(b.fixed?row("รายจ่ายประจำ","−฿"+fx(b.fixed)):"")
+   +row("ค่าใช้จ่ายจากปฏิทิน","−฿"+fx(b.spent))
+   +row(neg?"ยอดคงเหลือ (ติดลบ)":"ยอดคงเหลือ",bm(b.left),neg?"#e5484d":"#17a589")}
 async function eact(body,full){if(ebusy)return null;ebusy=true;const r=await ecall(body);ebusy=false;if(r){renderE();if(full)renderESet();toast("บันทึกแล้ว ✓")}return r}
+$("eincb").onclick=e=>{const d=e.target.closest("[data-ei]");if(d)eact({op:"incdel",id:d.dataset.ei})};
+$("eiadd").onclick=async()=>{if(await eact({op:"incadd",amt:$("eia").value,note:$("ein").value}))$("eia").value=$("ein").value=""};
 $("egrid").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;ecur=+b.dataset.d;$("est").textContent=`${ecur} ${MN[E.M]} ${E.Y+543}`;emsg("");renderDay();$("esheet").classList.add("show")};
 $("exadd").onclick=async()=>{if(await eact({op:"add",d:ecur,cat:$("ecat").value,amt:$("eamt").value,note:$("enote").value})){$("eamt").value=$("enote").value="";renderDay()}};
 $("elist").onclick=async e=>{const z=e.target.closest("[data-z]");if(z){if(await eact({op:"zero",ds:[ecur],on:z.dataset.z==="1"}))renderDay();return}const b=e.target.closest("[data-ed]");if(b&&await eact({op:"del",d:ecur,id:b.dataset.ed}))renderDay()};
@@ -494,7 +509,7 @@ $("ecats").onclick=e=>{const b=e.target.closest("[data-cd]");if(!b)return;const 
 $("cadd").onclick=async()=>{if(await eact({op:"catadd",name:$("cn").value,color:$("cc").value},true))$("cn").value=""};
 $("ebs").onclick=()=>eact({op:"budget",amt:$("eb").value||0},true);
 function eShare(){if(!E||!E.cats)return;const s=E.sum,ids=Object.keys(s.by).sort((a,b)=>s.by[b]-s.by[a]);
-  toLine(`ค่าใช้จ่าย ${MN[E.M]} ${E.Y+543}\n`+(ids.map(i=>`${ecat(i).name}: ${fx(s.by[i])} บาท`+Object.entries((s.menus&&s.menus[i])||{}).sort((a,b)=>b[1]-a[1]).filter(([n])=>n).map(([n,v])=>`\n  • ${n} ${fx(v)}`).join("")).join("\n")||"(ยังไม่มีรายการ)")+`\nรวม ${fx(s.total)} บาท`+(E.budget?"\n"+btxt(E.budget,s.total):""))}
+  toLine(`ค่าใช้จ่าย ${MN[E.M]} ${E.Y+543}\n`+(ids.map(i=>`${ecat(i).name}: ${fx(s.by[i])} บาท`+Object.entries((s.menus&&s.menus[i])||{}).sort((a,b)=>b[1]-a[1]).filter(([n])=>n).map(([n,v])=>`\n  • ${n} ${fx(v)}`).join("")).join("\n")||"(ยังไม่มีรายการ)")+`\nรวม ${fx(s.total)} บาท`+(E.budget?"\n"+btxt(E.budget,s.total):"")+(E.bal&&(E.bal.shift||E.bal.inc)?`\nยอดเงิน: รายได้ ${fx(E.bal.shift)}${E.bal.inc?` + รายรับเพิ่มเติม ${fx(E.bal.inc)}`:""} − ใช้ไป ${fx(E.bal.fixed+E.bal.spent)} = คงเหลือ ${fx(E.bal.left)} บาท${E.bal.left<0?" ⚠ ติดลบ":""}`:""))}
 // ---- สรุปรายวัน / เลือกหลายวัน ----
 const SEL=new Set();let SCOPE="month";
 const selDays=()=>SCOPE==="month"?[...Array(dimE()).keys()].map(i=>i+1):[...SEL].filter(d=>d>=1&&d<=dimE()).sort((a,b)=>a-b);

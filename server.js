@@ -497,6 +497,81 @@ function expAdd(u, text, now, bare) {
   return `บันทึกค่าใช้จ่าย ${ok.length} รายการ\n` + ok.join("\n")
     + (bad.length ? "\n\nบันทึกไม่ได้:\n" + bad.join("\n") : "") + `\n\nรวม${MN[M]} ${fmtx(mm.total)} บาท` + (e.budget ? "\n" + budgetTxt(e.budget, mm.total) : "");
 }
+// ===== จดจากรูปใบเสร็จ / สลิปโอนเงิน: ดึงรูปจาก LINE -> ให้ Claude (vision) อ่านรายการ -> จดเป็นค่าใช้จ่าย =====
+// เปิดใช้เมื่อตั้ง ANTHROPIC_API_KEY · รูปถูกส่งไปที่ Anthropic API เพื่ออ่านเท่านั้น ไม่ได้เก็บรูปไว้ในระบบ
+const lastBatch = new Map(), imgLog = new Map(); // uid -> { ids, t } ชุดที่เพิ่งจดจากรูป (ใช้ปุ่ม ลบทั้งใบ) · uid -> [เวลาที่ส่งรูป] (ไม่เก็บลงไฟล์)
+const RCPT_SYS = `You read Thai retail receipts and bank transfer slips. Reply with ONE JSON object only, no markdown.
+Schema: {"kind":"receipt"|"slip"|"other","date":"YYYY-MM-DD"|null,"direction":"out"|"in"|null,"merchant":string|null,"total":number|null,"items":[{"name":string,"amount":number,"category":string}]}
+Rules:
+- kind="other" with items=[] if the image is neither a receipt nor a transfer slip, or is unreadable.
+- Receipt: one item per purchased line. amount = what was actually paid for that line in THB (line total after item discounts). Never list VAT, subtotal, total, cash, change, points or discount lines as items. Fix obvious OCR typos in Thai product names and keep names short (max 40 chars). total = the grand total printed on the receipt.
+- Slip: exactly one item. name = "โอนให้ " + recipient name (append the memo if there is one). amount = amount transferred. total = same amount. direction = "out" if the sender paid, "in" if the user received money.
+- date: use the Gregorian year (Thai Buddhist years above 2400 minus 543); null if not visible.
+- category: choose exactly one of the user's categories listed in the user message, whichever fits that item best (for meal categories use the time printed on the receipt if visible); "" if none fits.
+- Never invent items or amounts that are not visible. Skip lines you cannot read.`;
+async function readReceipt(buf, mime, cats, todayStr) {
+  const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(45000),
+    headers: { "content-type": "application/json", "x-api-key": VISION_KEY, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify({ model: VISION_MODEL, max_tokens: 2000, system: RCPT_SYS, messages: [{ role: "user", content: [
+      { type: "image", source: { type: "base64", media_type: mime, data: buf.toString("base64") } },
+      { type: "text", text: `Today is ${todayStr}.\nCategories: ${cats.join(" | ")}` }] }] }) });
+  if (!r.ok) throw new Error("vision " + r.status + " " + (await r.text()).slice(0, 200));
+  const txt = ((await r.json()).content || []).filter(c => c.type === "text").map(c => c.text).join(""), m = txt.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("vision: no json"); return JSON.parse(m[0]);
+}
+function receiptKey(d, T) { // ใช้วันที่ในใบเสร็จถ้าไม่ใช่อนาคตและไม่เก่าเกิน 45 วัน ไม่งั้นใช้วันนี้
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ""));
+  if (m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= dim(+m[1], +m[2] - 1)) { const t = Date.UTC(+m[1], +m[2] - 1, +m[3]), t0 = Date.UTC(T.Y, T.M, T.D); if (t <= t0 && t >= t0 - 45 * 864e5) return key(+m[1], +m[2] - 1, +m[3]); }
+  return key(T.Y, T.M, T.D);
+}
+function imgCard(u, k, got, o) { // การ์ดสรุปรายการที่จดจากรูป (ปุ่ม ✏️ ✕ ใช้ postback เดียวกับการ์ดจดสำเร็จ)
+  const e = ex(u), [yy, mo, dd] = k.split("-").map(Number), sum = r2(got.reduce((a, g) => a + g.item.a, 0)), shown = got.slice(0, 12);
+  const btn = (ic, bg, fg, label, data, txt) => ({ type: "box", layout: "vertical", flex: 0, width: "34px", height: "34px", backgroundColor: bg, cornerRadius: "md", justifyContent: "center",
+    action: { type: "postback", label, data, displayText: txt.slice(0, 300) }, contents: [{ type: "text", text: ic, size: "sm", align: "center", color: fg }] });
+  const rows = []; shown.forEach(({ item: x }, i) => { if (i) rows.push({ type: "separator", color: "#E5E7EB" });
+    const nm = x.n || "(ไม่ระบุ)";
+    rows.push({ type: "box", layout: "horizontal", spacing: "sm", alignItems: "center", contents: [
+      { type: "box", layout: "vertical", flex: 1, contents: [{ type: "text", text: nm, size: "md", wrap: true, color: "#1F2A44" }, { type: "text", text: catOf(e, x.c).name, size: "xxs", color: "#6B7280" }] },
+      { type: "text", text: "฿" + fmtx(x.a), size: "md", weight: "bold", color: PINK, flex: 0 },
+      btn("✏️", "#EEF1F5", "#1F2A44", "แก้ไข", `แก้ไขรายการ ${x.i}`, `แก้ไข ${nm} ฿${fmtx(x.a)}`),
+      btn("✕", "#FDE8EA", "#E5484D", "ลบ", `ลบรายการ ${x.i}`, `ลบ ${nm} ฿${fmtx(x.a)}`)] }); });
+  const body = [{ type: "text", text: `${o.kind === "slip" ? "สลิป" : "ใบเสร็จ"}${o.merchant ? " · " + o.merchant : ""} · ${dd} ${MN[mo - 1]} ${yy + 543}`, size: "xs", color: "#6B7280", wrap: true }].concat(rows);
+  if (got.length > shown.length) body.push({ type: "text", text: `…และอีก ${got.length - shown.length} รายการ (พิมพ์ รายการจ่าย เพื่อดูทั้งหมด)`, size: "xs", color: "#6B7280" });
+  body.push({ type: "separator", margin: "md", color: "#1F2A44" }, { type: "box", layout: "horizontal", margin: "md", contents: [
+    { type: "text", text: `รวม ${got.length} รายการ`, weight: "bold", size: "md", flex: 1, color: "#1F2A44" }, { type: "text", text: "฿" + fmtx(sum), weight: "bold", size: "lg", color: PINK, flex: 0 }] });
+  if (o.warn) body.push({ type: "text", text: o.warn, size: "xs", color: "#B45309", wrap: true, margin: "sm" });
+  return { alt: `จดจากรูป ${got.length} รายการ รวม ฿${fmtx(sum)}`, flex: { type: "bubble", size: "mega",
+    header: { type: "box", layout: "horizontal", backgroundColor: "#FBF3E1", paddingAll: "18px", alignItems: "center", contents: [
+      { type: "box", layout: "vertical", flex: 1, contents: [{ type: "text", text: "จดสำเร็จ ✅", weight: "bold", size: "xl", color: "#1F2A44" }, { type: "text", text: "อ่านจากรูป · อย่าลืมตรวจรายการที่จดด้วยนะ", size: "xs", color: "#4A4F5C", wrap: true, margin: "md" }] },
+      { type: "text", text: "🧾", size: "4xl", flex: 0, gravity: "center" }] },
+    body: { type: "box", layout: "vertical", spacing: "md", paddingAll: "18px", contents: body } },
+    quick: [{ label: "🗑 ลบทั้งหมดจากรูปนี้", data: "ลบชุดรูป", display: "ลบรายการจากรูปนี้ทั้งหมด" }] };
+}
+async function imageEntry(id, msgId, now) {
+  const u = user(id); if (!VISION_KEY) return "ยังไม่เปิดใช้การอ่านรูปใบเสร็จ/สลิป\nจดด้วยข้อความได้เลย เช่น จ่าย กลางวัน 60 ข้าวมันไก่";
+  if (subState(u, now).state === "expired" && !isAdmin(id)) return lockMsg(u, now);
+  const log = (imgLog.get(id) || []).filter(x => now.getTime() - x < 864e5);
+  if (log.length >= IMG_LIMIT) return `วันนี้ส่งรูปให้อ่านครบ ${IMG_LIMIT} รูปแล้ว พรุ่งนี้ลองใหม่ หรือจดด้วยข้อความได้เลย`;
+  log.push(now.getTime()); imgLog.set(id, log);
+  try {
+    const c = await fetch(`https://api-data.line.me/v2/bot/message/${encodeURIComponent(msgId)}/content`, { headers: { Authorization: "Bearer " + TOKEN }, signal: AbortSignal.timeout(20000) });
+    if (!c.ok) throw new Error("line content " + c.status);
+    const mime = (c.headers.get("content-type") || "").split(";")[0].trim(), buf = Buffer.from(await c.arrayBuffer());
+    if (!/^image\/(jpeg|png|gif|webp)$/.test(mime)) return "อ่านรูปนี้ไม่ได้ ลองส่งเป็นรูปภาพ JPG/PNG";
+    if (buf.length > 4.5e6) return "รูปใหญ่เกินไป ลองส่งรูปที่เล็กลง (ไม่เกิน ~4 MB)";
+    const e = ex(u), T = bkk(now), r = await readReceipt(buf, mime, e.cats.map(x => x.name), key(T.Y, T.M, T.D));
+    const items = (Array.isArray(r.items) ? r.items : []).map(i => ({ name: String(i.name || "").trim().slice(0, 40), amount: r2(+i.amount), cat: String(i.category || "") })).filter(i => i.amount > 0 && i.amount <= 1e6).slice(0, 40);
+    const NOREAD = "อ่านรายการจากรูปนี้ไม่ได้ ลองถ่ายใหม่ให้เห็นตัวหนังสือชัด ๆ ไม่เอียง หรือจดด้วยข้อความ เช่น จ่าย กลางวัน 60 ข้าวมันไก่";
+    if (r.kind === "other" || !items.length) return NOREAD;
+    if (r.kind === "slip" && r.direction === "in") return `สลิปนี้เป็นเงินเข้า ฿${fmtx(items[0].amount)} (${items[0].name})\nไม่ได้จดเป็นค่าใช้จ่ายให้ · ถ้าเป็นรายรับ พิมพ์ รายรับ ${items[0].amount} ชื่อรายการ`;
+    const day = receiptKey(r.date, T), tm = day === key(T.Y, T.M, T.D) ? T.H * 60 + T.I : undefined, other = e.cats.find(x => x.id === "o"), got = [];
+    items.forEach(i => { const cat = (i.cat && findCat(e, i.cat)) || other, a = addExp(e, day, cat ? cat.id : "", i.amount, i.name, tm); if (a.ok) got.push({ k: day, item: a.item }); });
+    save(); if (!got.length) return NOREAD;
+    lastBatch.set(id, { ids: got.map(g => g.item.i), t: Date.now() });
+    const sum = r2(got.reduce((a, g) => a + g.item.a, 0)), tot = +r.total, warn = tot > 0 && Math.abs(sum - tot) > 1 ? `⚠ ยอดรวมที่อ่านได้ ฿${fmtx(sum)} ไม่ตรงกับยอดในใบเสร็จ ฿${fmtx(tot)} ตรวจรายการอีกครั้งนะ` : "";
+    return imgCard(u, day, got, { kind: r.kind, merchant: r.merchant ? String(r.merchant).slice(0, 30) : "", warn });
+  } catch (err) { console.error("image entry failed", err.message); return "อ่านรูปไม่สำเร็จ ลองส่งใหม่อีกครั้ง หรือจดด้วยข้อความ เช่น จ่าย กลางวัน 60 ข้าวมันไก่"; }
+}
 const editing = new Map(); // uid -> { id, t } รายการที่กำลังแก้ไข (ไม่เก็บลงไฟล์)
 function expCmd(u, text, now, uid) {
   const t = text.trim(), { Y, M } = bkk(now); let m;
@@ -529,6 +604,12 @@ function expCmd(u, text, now, uid) {
     const e = ex(u), f = findItem(e, m[1]); if (!f) return "ไม่พบรายการนี้แล้ว (อาจถูกลบไปแล้ว)";
     const l = e.items[f.k].filter(i => i !== f.x); if (l.length) e.items[f.k] = l; else delete e.items[f.k]; save();
     return `ลบ ${f.x.n || "รายการ"} ฿${fmtx(f.x.a)} แล้ว ✅\nรวม${MN[M]} ${fmtx(expMonth(e, Y, M).total)} บาท`;
+  }
+  if (t === "ลบชุดรูป") {
+    const b = lastBatch.get(uid), e = ex(u); if (!b || Date.now() - b.t > 30 * 6e4) return "ไม่มีชุดจากรูปที่ลบได้แล้ว (ลบทีละรายการด้วยปุ่ม ✕ ได้)";
+    lastBatch.delete(uid); let n = 0;
+    b.ids.forEach(id => { const f = findItem(e, id); if (f) { const l = e.items[f.k].filter(i => i !== f.x); if (l.length) e.items[f.k] = l; else delete e.items[f.k]; n++; } });
+    save(); return `ลบ ${n} รายการจากรูปแล้ว ✅\nรวม${MN[M]} ${fmtx(expMonth(e, Y, M).total)} บาท`;
   }
   if (t === "ยกเลิกลบ") return "ไม่ลบแล้ว 👍";
   // ----- ช่วงเวลามื้ออาหาร -----
@@ -739,6 +820,7 @@ async function push(to, text) {
   } catch (e) { console.error("push error", e.message); }
 }
 // ===== แจ้งปัญหา / สอบถาม: ลิงก์ Google Form (เปลี่ยนได้ด้วย env SUPPORT_URL) =====
+const VISION_KEY = process.env.ANTHROPIC_API_KEY || "", VISION_MODEL = process.env.VISION_MODEL || "claude-sonnet-5-5", IMG_LIMIT = +process.env.IMG_LIMIT || 30; // อ่านรูปใบเสร็จ/สลิป: ตั้ง ANTHROPIC_API_KEY เพื่อเปิดใช้ · จำกัดรูปต่อคนต่อวัน
 const SUPPORT_URL = process.env.SUPPORT_URL || "https://docs.google.com/forms/d/e/1FAIpQLSeweIL1OlCuY5aFd58g_T8wbsTKoO_c1YocQQyHaEoe1uesQw/viewform?usp=header";
 const SUPPORT_MSG = `📝 แจ้งปัญหา / สอบถามเพิ่มเติม\nกรอกแบบฟอร์มได้ที่ลิงก์นี้ ผู้ดูแลจะติดต่อกลับครับ\n${SUPPORT_URL}`;
 const HELP = `วิธีใช้
@@ -771,7 +853,7 @@ const HELP = `วิธีใช้
 • หมวด / เพิ่มหมวด ชานม / ลบหมวด ชานม
 • งบ 15000 — ตั้งงบต่อเดือน
 • กินกาแฟ 80 — พิมพ์ "ชื่อรายการ ราคา" ได้เลย (ไม่ต้องพิมพ์ จ่าย) ได้การ์ดจดสำเร็จ มีปุ่ม ✏️ แก้ไข / ✕ ลบ
-• ไม่ใส่ประเภท = เลือกมื้อตามเวลา: เช้า 06:00–11:59 · กลางวัน 12:00–15:59 · เย็น 16:00–19:00 · หลังจากนั้นมื้อดึก (พิมพ์ประเภทเองก็ได้)
+${VISION_KEY ? "• ส่งรูปใบเสร็จ หรือ สลิปโอนเงิน — บอทอ่านรายการแล้วจดค่าใช้จ่ายให้ (แก้/ลบด้วยปุ่ม ✏️ ✕ ได้)\n" : ""}• ไม่ใส่ประเภท = เลือกมื้อตามเวลา: เช้า 06:00–11:59 · กลางวัน 12:00–15:59 · เย็น 16:00–19:00 · หลังจากนั้นมื้อดึก (พิมพ์ประเภทเองก็ได้)
 • เวลามื้อ — ดู/แก้ช่วงเวลา (ตั้งเวลามื้อ เช้า 05:30 · มื้ออัตโนมัติ ปิด · รีเซ็ตเวลามื้อ)
 • สถานะ — ดูวันหมดอายุ/รหัสสมาชิก · ต่ออายุ — วิธีต่ออายุ
 • เชื่อมปฏิทิน / แยกปฏิทิน — เลือกให้ปฏิทินเวรกับค่าใช้จ่ายรวมยอดกัน หรือแยกกัน
@@ -1081,7 +1163,7 @@ function api(req, res, t, act, url) {
     } catch { send(400, { error: "bad request" }); }
   });
 }
-module.exports = { handle, outbox, sumStock, buildStockSummary, stockRows };
+module.exports = { handle, outbox, imageEntry, sumStock, buildStockSummary, stockRows };
 if (require.main === module) {
   if (!SECRET || !TOKEN) { console.error("ตั้งค่าไม่ครบ ยังไม่ได้ใส่ใน Environment:", [!SECRET && "LINE_CHANNEL_SECRET", !TOKEN && "LINE_CHANNEL_ACCESS_TOKEN"].filter(Boolean).join(", ")); process.exit(1); }
   let host = "-"; try { host = new URL(SB_URL).host; } catch {}
@@ -1107,6 +1189,9 @@ if (require.main === module) {
           if (ev.source.type !== "user" && !/^(ตารางทีม|ทีมวันนี้|ทีม\s+\d{1,2}(\/\d{1,2})?)$/.test(text)) return; // ในกลุ่มตอบเฉพาะคำสั่งดูตารางทีม (ไม่เปิดเผยรายได้)
           const u = user(id); if (!u.name && ev.source.type === "user") { const n = await profileName(id); if (n) { u.name = n.slice(0, 20); save(); } }
           await reply(ev.replyToken, handle(id, ev.message.text, new Date(), base)); flush();
+        })().catch(console.error);
+        if (ev.type === "message" && ev.message.type === "image" && ev.source.type === "user" && ev.source.userId) (async () => { // รูปใบเสร็จ/สลิป
+          await reply(ev.replyToken, await imageEntry(ev.source.userId, ev.message.id, new Date())); flush();
         })().catch(console.error);
         if (ev.type === "postback" && ev.postback && ev.postback.data && ev.source.type === "user" && ev.source.userId) (async () => { // ปุ่มบนการ์ด (✏️ ✕ และตัวเลือกด่วน)
           await reply(ev.replyToken, handle(ev.source.userId, ev.postback.data, new Date(), base)); flush();

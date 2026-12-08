@@ -807,7 +807,7 @@ function reportCmd(u, t, now) {
   const e = ex(u), { Y, M, D } = bkk(now), keys = m[1] ? parseDayArgs(m[1].trim(), Y, M) : [key(Y, M, D)];
   if (!keys) return BADDAY;
   const has = k => (e.items[k] || []).length, shown = keys.length === 1 ? keys : keys.filter(k => has(k) || (e.zero && e.zero[k]));
-  if (!shown.length) return "ไม่มีรายการในช่วงนี้ พิมพ์ เช่น จ่าย อื่นๆ 300 เบี้ยเลี้ยง 6 คน";
+  if (!shown.length) return "ไม่มีรายการในช่วงนี้ พิมพ์ เช่น จ่าย กลางวัน 60 ข้าวมันไก่";
   const wi = keys.filter(has), grand = r2(wi.reduce((s, k) => s + e.items[k].reduce((a, x) => a + x.a, 0), 0));
   return shown.map(k => dayReport(e, k)).join("\n\n") + (wi.length > 1 ? `\n\nรวมทุกวัน ${fmtx(grand)} บาท (${wi.length} วัน)` : "");
 }

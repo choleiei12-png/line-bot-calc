@@ -211,6 +211,7 @@ main section{animation:fadeUp .3s ease both}
 </section>
 
 <section id="set" class="hide">
+ <div id="lnkS"></div>
  <div class="card"><h3>ประเภทเวรและค่าเวร</h3><div id="rates"></div>
   <h3 style="margin-top:14px">เพิ่มประเภทเวร</h3>
   <div class="add"><input type="text" id="tn" placeholder="ชื่อ เช่น เวรควบ"><input type="text" id="ts" placeholder="ตัวย่อ" style="width:70px;flex:none;min-width:0"><select id="tk"><option value="s">เวรปกติ</option><option value="o">OT</option><option value="x">วันหยุด</option></select><input type="number" id="tr" inputmode="numeric" placeholder="บาท"><input type="color" id="tc" value="#e0457b" aria-label="สี"><button id="tadd">เพิ่ม</button></div></div>
@@ -223,7 +224,7 @@ main section{animation:fadeUp .3s ease both}
 
 <div id="expApp" class="hide">
 <section id="edash"><div class="stats" id="estats"><div class="sk big"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div><div class="card" id="esum" style="margin-top:12px"></div>
-<div class="card" id="einc" style="margin-top:12px"><h3>💰 ยอดเงินและรายรับเพิ่มเติม</h3><div id="eincb"></div><p class="lbl" style="margin:10px 0 0">ได้เงินเพิ่ม เช่น โบนัส เบี้ยเลี้ยง ขายของ — เพิ่มเข้ามาบวกกับยอดเดือนนี้ได้ แม้ยอดจะติดลบอยู่</p><div class="add"><input type="number" id="eia" inputmode="decimal" placeholder="บาท" style="width:100px"><input type="text" id="ein" placeholder="รายการ เช่น โบนัส" maxlength="40" style="flex:1;min-width:0"><button id="eiadd">เพิ่ม</button></div></div></section>
+<div class="card" id="einc" style="margin-top:12px"><h3 id="eincT">💰 ยอดเงินและรายรับเพิ่มเติม</h3><div id="eincb"></div><p class="lbl" id="eincH" style="margin:10px 0 0"></p><div class="add"><input type="number" id="eia" inputmode="decimal" placeholder="บาท" style="width:100px"><input type="text" id="ein" placeholder="รายการ เช่น โบนัส" maxlength="40" style="flex:1;min-width:0"><button id="eiadd">เพิ่ม</button></div></div></section>
 <section id="ecal" class="card hide"><div class="cal" id="egrid"></div><div class="legend" id="elegend"></div>
 <p class="lbl" style="margin:12px 0 0">แตะวันที่เพื่อเพิ่ม/ลบค่าใช้จ่าย เลือกประเภทแล้วใส่เมนูกับราคา หรือกด "ไม่มีค่าใช้จ่ายวันนี้" (ยอด 0) ข้อมูลตรงกับที่พิมพ์ในแชท LINE (เช่น จ่าย กลางวัน 60 ข้าวมันไก่)</p></section>
 <section id="eday" class="hide">
@@ -237,11 +238,20 @@ main section{animation:fadeUp .3s ease both}
  <button class="primary alt" id="edshare">💬 ส่งรายงานนี้เข้า LINE</button>
 </section>
 <section id="eset" class="hide">
+ <div id="lnkE"></div>
  <div class="card"><h3>ประเภทค่าใช้จ่าย</h3><p class="lbl" style="margin:0 0 6px">เปลี่ยนชื่อ/สี ลบ หรือเพิ่มประเภทอื่นได้ตามต้องการ</p><div id="ecats"></div>
   <h3 style="margin-top:14px">เพิ่มประเภท</h3>
   <div class="add"><input type="text" id="cn" placeholder="ชื่อประเภท เช่น ชานม"><input type="color" id="cc" value="#e0457b" aria-label="สี"><button id="cadd">เพิ่ม</button></div></div>
  <div class="card"><h3>งบต่อเดือน</h3><p class="lbl" style="margin:0">ใส่ 0 เพื่อยกเลิกงบ</p>
   <div class="add"><input type="number" id="eb" inputmode="decimal" placeholder="บาท"><button id="ebs">บันทึก</button></div></div>
+ <div class="card"><h3>🕒 ช่วงเวลามื้ออาหาร</h3><p class="lbl" style="margin:0 0 6px">ตั้งเวลาที่แต่ละมื้อเริ่ม — ถ้าจดโดยไม่เลือกประเภท ระบบเลือกมื้อให้ตามเวลา (เลือกเองหรือแก้ทีหลังได้เสมอ)</p>
+  <div class="field"><span>🌅 เช้า เริ่ม</span><input type="time" id="mealB"></div>
+  <div class="field"><span>🍱 กลางวัน เริ่ม</span><input type="time" id="mealL"></div>
+  <div class="field"><span>🍲 เย็น เริ่ม</span><input type="time" id="mealD"></div>
+  <div class="field"><span>🌙 มื้อดึก เริ่ม</span><input type="time" id="mealN"></div>
+  <p class="lbl" id="mealr" style="margin:6px 0"></p>
+  <label class="lbl" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="mauto">เลือกมื้อให้อัตโนมัติตามเวลา</label>
+  <div class="add"><button id="msave">บันทึก</button><button id="mreset" style="background:#eef2f7;color:#1f2a44;box-shadow:none">คืนค่าเริ่มต้น</button></div></div>
 </section>
 <section id="estock" class="hide">
  <div class="tabs" id="svw"><button class="on" data-v="front">👀 หน้าบ้าน</button><button data-v="back">🔧 หลังบ้าน</button></div>
@@ -270,7 +280,7 @@ main section{animation:fadeUp .3s ease both}
  </div>
 </section>
 </div>
-<p class="lbl" style="text-align:center;margin:18px 0 0">เวอร์ชันหน้าเว็บ 7 ธ.ค. 2569 (ยอดเงิน + รายรับเพิ่มเติม)</p>
+<p class="lbl" style="text-align:center;margin:18px 0 0">เวอร์ชันหน้าเว็บ 8 ธ.ค. 2569 (มื้ออัตโนมัติตามเวลา + เชื่อม/แยกปฏิทิน)</p>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
 <button class="fab hide" id="fab" aria-label="เพิ่มรายการวันนี้">＋</button>
@@ -280,6 +290,7 @@ main section{animation:fadeUp .3s ease both}
 <div class="sheet" id="sheet"><div class="panel"><h3 id="st"></h3><div class="chips" id="chips"></div><button class="primary" id="done">เสร็จ</button></div></div>
 <div class="sheet" id="esheet"><div class="panel" style="max-height:88vh;overflow:auto"><h3 id="est"></h3><div id="elist"></div>
  <div class="add" style="margin-top:12px"><select id="ecat" style="flex:1;min-width:110px"></select><input type="number" id="eamt" inputmode="decimal" placeholder="บาท"></div>
+ <p class="lbl" id="emealh" style="margin:4px 0 0"></p>
  <div class="add"><input type="text" id="enote" placeholder="เมนู/รายการ เช่น ข้าวมันไก่ หรือ เบี้ยเลี้ยง 6 คน (พี่เอ,พี่บี)" maxlength="120"><button id="exadd">เพิ่ม</button></div>
  <p class="lbl" id="emsg" style="color:#d33;margin:8px 0 0"></p>
  <button class="primary" id="edone" style="margin-top:12px">เสร็จ</button></div></div>
@@ -346,7 +357,17 @@ function renderMain(){
     h+=`<button class="day${td?" today":""}${d===cur?" sel":""}" data-d="${d}"><span>${d}</span>${ts.slice(0,2).map(t=>`<div class="ch" style="background:${t.color};color:${ink(t.color)}">${esc(t.name.replace(/^เวร/,""))}</div>`).join("")}${ts.length>2?`<div class="more">+${ts.length-2}</div>`:""}</button>`}
   $("grid").innerHTML=h;$("legend").innerHTML=D.types.map(t=>`<span>${tag(t)} ${esc(t.name)}</span>`).join("");
 }
-function renderSettings(){
+const lnkOn=()=>E&&E.link!==undefined?E.link!==false:!(D&&D.sum&&D.sum.link===false);
+function renderLnk(){const on=lnkOn(),h=`<div class="card" style="margin-bottom:12px"><h3>🔗 เชื่อมปฏิทินเวร กับ ปฏิทินค่าใช้จ่าย</h3>
+  <div class="tabs" style="margin:8px 0"><button class="${on?"on":""}" data-lnk="1">เชื่อมกัน</button><button class="${on?"":"on"}" data-lnk="0">แยกกัน</button></div>
+  <p class="lbl" style="margin:0;white-space:pre-line">${on?"ยอดคงเหลือ = รายได้เวร + รายรับ − (รายจ่ายประจำ + ค่าใช้จ่ายจากปฏิทิน)\nปฏิทินเวรเห็นค่าใช้จ่ายและงบ · ปฏิทินค่าใช้จ่ายเห็นรายได้เวร":"ปฏิทินเวร: รายได้เวร − รายจ่ายประจำ\nปฏิทินค่าใช้จ่าย: รายรับที่ใส่เอง − ค่าใช้จ่ายในปฏิทิน\nข้อมูลที่จดไว้ไม่หาย สลับกลับมาเชื่อมได้ทุกเมื่อ"}</p></div>`;
+  ["lnkS","lnkE"].forEach(i=>{const n=$(i);if(n)n.innerHTML=h})}
+async function setLink(on){
+  try{const r=await fetch(`${API}/exp`,{method:"POST",body:JSON.stringify({op:"link",on,y:E&&E.Y!=null?E.Y:undefined,m:E&&E.Y!=null?E.M:undefined})});const j=await r.json();if(!r.ok)throw new Error(j.error||"")}
+  catch(e){err(e.message&&e.message!=="Failed to fetch"?e.message:"เชื่อมต่อไม่ได้");return}
+  if(D)await load(D.Y,D.M);if(E)await loadE(E.Y,E.M);if(E)E.link=on;if(D&&D.sum)D.sum.link=on;renderLnk();if(D&&D.sum)renderMain();if(E&&E.sum)renderE();toast(on?"เชื่อมปฏิทินแล้ว 🔗":"แยกปฏิทินแล้ว ✂️")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-lnk]");if(b)setLink(b.dataset.lnk==="1")});
+function renderSettings(){renderLnk();
   $("expense").innerHTML=(D.expense||[]).length?D.expense.map(o=>`<div class="field"><span>${esc(o.name)}</span><span>${fmt(o.amt)} <button class="del" data-ed="${esc(o.name)}" aria-label="ลบ">×</button></span></div>`).join(""):'<p class="lbl">ยังไม่มีรายการ</p>';
   $("rates").innerHTML=D.types.map(t=>`<div class="field"><input type="color" data-c="${t.id}" value="${t.color}" aria-label="สี"><input type="text" data-n="${t.id}" value="${esc(t.name)}" style="flex:1;min-width:0">${t.kind==="x"?"":`<input type="number" inputmode="numeric" data-r="${t.id}" value="${t.rate}">`}<button class="del" data-td="${t.id}" aria-label="ลบ">×</button></div>`).join("");
   $("other").innerHTML=D.other.length?D.other.map(o=>`<div class="field"><span>${esc(o.name)}</span><span>${fmt(o.amt)} <button class="del" data-od="${esc(o.name)}" aria-label="ลบ">×</button></span></div>`).join(""):'<p class="lbl">ยังไม่มีรายการ</p>';
@@ -429,10 +450,10 @@ $("tbody").onclick=async e=>{
   if(j){TD=j;$("tmsg").textContent=j.msg||"";renderTeam();if(["accept","new"].includes(op)||op==="accept")load(D.Y,D.M)}
 };
 // ---- ปฏิทินค่าใช้จ่าย ----
-let E=null,MODE="shift",ecur=null,ebusy=false;
+let E=null,MODE="shift",ecur=null,ebusy=false,ecatTouched=false;
 const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"],fx=n=>(+n).toLocaleString("th-TH",{maximumFractionDigits:2}),cp=n=>n>=10000?(Math.round(n/100)/10)+"k":fx(n),bm=n=>(n<0?"-":"")+"฿"+fx(Math.abs(n));
 const NOC={id:"",name:"ไม่มีหมวด",color:"#9a97b3"},ecat=id=>(E&&E.cats&&E.cats.find(c=>c.id===id))||NOC;
-const EEMO={b:"🍳",l:"🍱",d:"🍲",k:"🥤",s:"🍪",fu:"⛽",tr:"🚌",hh:"🧴",o:"🧾"};
+const EEMO={b:"🍳",l:"🍱",d:"🍲",k:"🥤",s:"🍪",fu:"⛽",tr:"🚌",hh:"🧴",n:"🌙",o:"🧾"};
 const emsg=m=>{$("emsg").textContent=m||""};
 const dimE=()=>new Date(E.Y,E.M+1,0).getDate(),ZD=d=>!!(E.zero&&E.zero.includes(d));
 async function ecall(body){
@@ -448,7 +469,7 @@ async function loadE(y,m){
 function ecards(){
   const s=E.sum,nd=Object.keys(E.days).length,nz=(E.zero||[]).length,tracked=nd+nz,over=E.budget&&s.total>E.budget,L=[];
   const b=E.bal;
-  if(b){const neg=b.left<0;L.push({big:1,ic:neg?"⚠️":"💎",c:neg?"#e5484d":"#ffffff",l:neg?"ยอดเงินเดือนนี้ (ติดลบ)":"ยอดเงินคงเหลือเดือนนี้",v:bm(b.left),sub:`รายรับ ฿${fx(b.shift+b.inc)}${b.inc?` (เพิ่มเติม ฿${fx(b.inc)})`:""} · ใช้ไป ฿${fx(b.fixed+b.spent)}`})}
+  if(b){const neg=b.left<0;L.push({big:1,ic:neg?"⚠️":"💎",c:neg?"#e5484d":"#ffffff",l:neg?"ยอดเงินเดือนนี้ (ติดลบ)":"ยอดเงินคงเหลือเดือนนี้",v:bm(b.left),sub:`รายรับ ฿${fx(b.shift+b.inc)}${b.link&&b.inc?` (เพิ่มเติม ฿${fx(b.inc)})`:""} · ใช้ไป ฿${fx(b.fixed+b.spent)}${b.link?"":" · แยกจากปฏิทินเวร"}`})}
   L.push({big:!b,ic:"🍽️",c:"#ffffff",l:"ค่าใช้จ่ายเดือนนี้",v:"฿"+fx(s.total),sub:`${s.n} รายการ · ${nd} วัน`});
   if(E.budget)L.push({ic:"🎯",c:over?"#e5484d":"#17a589",l:over?"⚠ เกินงบ":"ยอดคงเหลือ",v:"฿"+fx(Math.abs(E.budget-s.total)),sub:`งบ ฿${fx(E.budget)} · ใช้ไป ฿${fx(s.total)}`});
   if(s.total>0)L.push({ic:"📊",c:"#0b6aa2",l:"เฉลี่ยต่อวัน",v:"฿"+fx(s.total/dimE()),sub:`หาร ${dimE()} วันของเดือน`});
@@ -461,7 +482,7 @@ function ecards(){
 function renderE(){
   $("mt").textContent=`${MN[E.M]} ${E.Y+543}`;const s=E.sum,over=E.budget&&s.total>E.budget;
   const neg=E.bal&&E.bal.left<0;
-  $("estats").innerHTML=(neg?`<div class="warn">⚠ ยอดเงินเดือนนี้ติดลบ ฿${fx(-E.bal.left)} — ถ้าได้เงินเพิ่ม เพิ่มรายรับได้ที่การ์ด "ยอดเงินและรายรับเพิ่มเติม" ด้านล่าง</div>`:"")+(over?`<div class="warn">⚠ ค่าใช้จ่ายเกินงบ ฿${fx(s.total-E.budget)} (งบ ฿${fx(E.budget)})</div>`:"")+ecards().map(c=>`<div class="st${c.big?" big":""}"><div class="ic" style="background:${c.c}33">${c.ic}</div><div><small>${esc(c.l)}</small><b>${esc(c.v)}</b>${c.sub?`<i>${esc(c.sub)}</i>`:""}</div></div>`).join("");
+  $("estats").innerHTML=(neg?`<div class="warn">⚠ ยอดเงินเดือนนี้ติดลบ ฿${fx(-E.bal.left)} — ถ้าได้เงินเพิ่ม เพิ่มรายรับได้ที่การ์ด "รายรับ/ยอดเงิน" ด้านล่าง</div>`:"")+(over?`<div class="warn">⚠ ค่าใช้จ่ายเกินงบ ฿${fx(s.total-E.budget)} (งบ ฿${fx(E.budget)})</div>`:"")+ecards().map(c=>`<div class="st${c.big?" big":""}"><div class="ic" style="background:${c.c}33">${c.ic}</div><div><small>${esc(c.l)}</small><b>${esc(c.v)}</b>${c.sub?`<i>${esc(c.sub)}</i>`:""}</div></div>`).join("");
   const ids=Object.keys(s.by).sort((a,b)=>s.by[b]-s.by[a]);
   const mrows=id=>Object.entries((s.menus&&s.menus[id])||{}).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="row sub"><span class="lbl">${n?esc(n):"ไม่ระบุเมนู"}</span><span class="lbl">${fx(v)}</span></div>`).join("");
   $("esum").innerHTML=(E.budget?`<div class="bar${over?" over":""}"><i style="width:${Math.min(100,s.total/E.budget*100)}%"></i></div><div class="lbl" style="margin-bottom:10px;${over?"color:#e5484d;font-weight:700":""}">${btxt(E.budget,s.total)}</div>`:"")
@@ -476,20 +497,33 @@ function renderE(){
   $("elegend").innerHTML=E.cats.map(c=>`<span><i class="sw" style="background:${c.color}"></i>${esc(c.name)}</span>`).join("");
   renderDays();
 }
-function renderESet(){
+function renderESet(){renderLnk();
   $("ecats").innerHTML=E.cats.map(c=>`<div class="field"><input type="color" data-cc="${c.id}" value="${c.color}" aria-label="สี"><input type="text" data-cn="${c.id}" value="${esc(c.name)}" maxlength="20" style="flex:1;min-width:0"><button class="del" data-cd="${c.id}" aria-label="ลบ">×</button></div>`).join("");
-  $("eb").value=E.budget||"";
+  $("eb").value=E.budget||"";renderMealSet();
 }
+const hmm=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+const bkkNow=()=>{const d=new Date(Date.now()+(420+new Date().getTimezoneOffset())*6e4);return{Y:d.getFullYear(),M:d.getMonth(),D:d.getDate(),min:d.getHours()*60+d.getMinutes()}};
+const mealAt=min=>{const m=E&&E.meal;return !m?"":min>=m.n||min<m.b?"n":min>=m.d?"d":min>=m.l?"l":"b"};
+function renderMealSet(){const m=E.meal;if(!m)return;const a=document.activeElement;if(a&&a.tagName==="INPUT"&&$("eset").contains(a))return;
+  $("mealB").value=hmm(m.b);$("mealL").value=hmm(m.l);$("mealD").value=hmm(m.d);$("mealN").value=hmm(m.n);$("mauto").checked=E.mealAuto!==false;
+  $("mealr").textContent=`เช้า ${hmm(m.b)}–${hmm(m.l-1)} · กลางวัน ${hmm(m.l)}–${hmm(m.d-1)} · เย็น ${hmm(m.d)}–${hmm(m.n-1)} · มื้อดึก ${hmm(m.n)}–${hmm(m.b-1)}`}
+$("msave").onclick=()=>eact({op:"meal",b:$("mealB").value,l:$("mealL").value,d:$("mealD").value,n:$("mealN").value,auto:$("mauto").checked},true);
+$("mreset").onclick=()=>eact({op:"meal",reset:true},true);
+$("ecat").onchange=()=>{ecatTouched=true;$("emealh").textContent=""};
 function renderDay(){
   const l=E.days[ecur]||[],v=$("ecat").value;
-  $("elist").innerHTML=l.length?l.map(x=>{const c=ecat(x.c);return `<div class="row" style="align-items:center;gap:8px"><span style="min-width:0"><span class="sw" style="background:${c.color}"></span>${x.n?esc(x.n):'<span class="lbl">ไม่ระบุเมนู</span>'} <span class="lbl">${esc(c.name)}</span></span><span style="display:flex;align-items:center;flex:none"><b>${fx(x.a)}</b><button class="del" data-ed="${x.i}" aria-label="ลบ">×</button></span></div>`}).join(""):(ZD(ecur)?`<div class="row" style="align-items:center"><span>ไม่มีค่าใช้จ่าย</span><span style="display:flex;align-items:center"><b>0</b><button class="del" data-z="0" aria-label="ยกเลิก">×</button></span></div>`:`<p class="lbl">ยังไม่มีรายการในวันนี้</p><button class="sm" data-z="1">ไม่มีค่าใช้จ่ายวันนี้ (0 บาท)</button>`);
+  $("elist").innerHTML=l.length?l.map(x=>{const c=ecat(x.c);return `<div class="row" style="align-items:center;gap:8px"><span style="min-width:0"><span class="sw" style="background:${c.color}"></span>${x.n?esc(x.n):'<span class="lbl">ไม่ระบุเมนู</span>'} <span class="lbl">${esc(c.name)}${x.t!=null?" · "+hmm(x.t):""}</span></span><span style="display:flex;align-items:center;flex:none"><b>${fx(x.a)}</b><button class="del" data-ed="${x.i}" aria-label="ลบ">×</button></span></div>`}).join(""):(ZD(ecur)?`<div class="row" style="align-items:center"><span>ไม่มีค่าใช้จ่าย</span><span style="display:flex;align-items:center"><b>0</b><button class="del" data-z="0" aria-label="ยกเลิก">×</button></span></div>`:`<p class="lbl">ยังไม่มีรายการในวันนี้</p><button class="sm" data-z="1">ไม่มีค่าใช้จ่ายวันนี้ (0 บาท)</button>`);
   $("ecat").innerHTML=E.cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
   if(v&&E.cats.some(c=>c.id===v))$("ecat").value=v;
+  const nb=bkkNow(),am=mealAt(nb.min);$("emealh").textContent="";
+  if(!ecatTouched&&E.mealAuto!==false&&am&&E.cats.some(c=>c.id===am)&&E.Y===nb.Y&&E.M===nb.M&&ecur===nb.D){$("ecat").value=am;$("emealh").textContent=`🕒 เลือก “${ecat(am).name}” ให้อัตโนมัติตามเวลา — เปลี่ยนได้`}
 }
 function renderInc(){const b=E.bal;if(!b)return;const l=E.inc||[],neg=b.left<0,
   row=(t,v,c)=>`<div class="row"><span>${t}</span><b${c?` style="color:${c}"`:""}>${v}</b></div>`;
-  $("eincb").innerHTML=row("รายได้จากเวร/รายได้อื่น","฿"+fx(b.shift))
-   +row("รายรับเพิ่มเติม","+฿"+fx(b.inc),b.inc?"#17a589":"")
+  $("eincT").textContent=b.link?"💰 ยอดเงินและรายรับเพิ่มเติม":"💰 รายรับและยอดเงินคงเหลือ";
+  $("eincH").textContent=b.link?"ได้เงินเพิ่ม เช่น โบนัส เบี้ยเลี้ยง ขายของ — เพิ่มเข้ามาบวกกับยอดเดือนนี้ได้ แม้ยอดจะติดลบอยู่":"ปฏิทินนี้แยกจากปฏิทินเวร — ใส่รายรับของคุณเอง เช่น เงินเดือน โบนัส ขายของ ระบบหักค่าใช้จ่ายในปฏิทินให้เป็นยอดคงเหลือ";
+  $("eincb").innerHTML=(b.link?row("รายได้จากเวร/รายได้อื่น","฿"+fx(b.shift)):"")
+   +row(b.link?"รายรับเพิ่มเติม":"รายรับเดือนนี้","+฿"+fx(b.inc),b.inc?"#17a589":"")
    +l.map(x=>`<div class="row sub" style="align-items:center"><span class="lbl">${x.n?esc(x.n):"ไม่ระบุ"}</span><span style="display:flex;align-items:center"><span class="lbl">+${fx(x.a)}</span><button class="del" data-ei="${x.i}" aria-label="ลบ">×</button></span></div>`).join("")
    +(b.fixed?row("รายจ่ายประจำ","−฿"+fx(b.fixed)):"")
    +row("ค่าใช้จ่ายจากปฏิทิน","−฿"+fx(b.spent))
@@ -497,7 +531,7 @@ function renderInc(){const b=E.bal;if(!b)return;const l=E.inc||[],neg=b.left<0,
 async function eact(body,full){if(ebusy)return null;ebusy=true;const r=await ecall(body);ebusy=false;if(r){renderE();if(full)renderESet();toast("บันทึกแล้ว ✓")}return r}
 $("eincb").onclick=e=>{const d=e.target.closest("[data-ei]");if(d)eact({op:"incdel",id:d.dataset.ei})};
 $("eiadd").onclick=async()=>{if(await eact({op:"incadd",amt:$("eia").value,note:$("ein").value}))$("eia").value=$("ein").value=""};
-$("egrid").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;ecur=+b.dataset.d;$("est").textContent=`${ecur} ${MN[E.M]} ${E.Y+543}`;emsg("");renderDay();$("esheet").classList.add("show")};
+$("egrid").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;ecur=+b.dataset.d;ecatTouched=false;$("est").textContent=`${ecur} ${MN[E.M]} ${E.Y+543}`;emsg("");renderDay();$("esheet").classList.add("show")};
 $("exadd").onclick=async()=>{if(await eact({op:"add",d:ecur,cat:$("ecat").value,amt:$("eamt").value,note:$("enote").value})){$("eamt").value=$("enote").value="";renderDay()}};
 $("elist").onclick=async e=>{const z=e.target.closest("[data-z]");if(z){if(await eact({op:"zero",ds:[ecur],on:z.dataset.z==="1"}))renderDay();return}const b=e.target.closest("[data-ed]");if(b&&await eact({op:"del",d:ecur,id:b.dataset.ed}))renderDay()};
 $("edone").onclick=()=>$("esheet").classList.remove("show");
@@ -509,7 +543,7 @@ $("ecats").onclick=e=>{const b=e.target.closest("[data-cd]");if(!b)return;const 
 $("cadd").onclick=async()=>{if(await eact({op:"catadd",name:$("cn").value,color:$("cc").value},true))$("cn").value=""};
 $("ebs").onclick=()=>eact({op:"budget",amt:$("eb").value||0},true);
 function eShare(){if(!E||!E.cats)return;const s=E.sum,ids=Object.keys(s.by).sort((a,b)=>s.by[b]-s.by[a]);
-  toLine(`ค่าใช้จ่าย ${MN[E.M]} ${E.Y+543}\n`+(ids.map(i=>`${ecat(i).name}: ${fx(s.by[i])} บาท`+Object.entries((s.menus&&s.menus[i])||{}).sort((a,b)=>b[1]-a[1]).filter(([n])=>n).map(([n,v])=>`\n  • ${n} ${fx(v)}`).join("")).join("\n")||"(ยังไม่มีรายการ)")+`\nรวม ${fx(s.total)} บาท`+(E.budget?"\n"+btxt(E.budget,s.total):"")+(E.bal&&(E.bal.shift||E.bal.inc)?`\nยอดเงิน: รายได้ ${fx(E.bal.shift)}${E.bal.inc?` + รายรับเพิ่มเติม ${fx(E.bal.inc)}`:""} − ใช้ไป ${fx(E.bal.fixed+E.bal.spent)} = คงเหลือ ${fx(E.bal.left)} บาท${E.bal.left<0?" ⚠ ติดลบ":""}`:""))}
+  toLine(`ค่าใช้จ่าย ${MN[E.M]} ${E.Y+543}\n`+(ids.map(i=>`${ecat(i).name}: ${fx(s.by[i])} บาท`+Object.entries((s.menus&&s.menus[i])||{}).sort((a,b)=>b[1]-a[1]).filter(([n])=>n).map(([n,v])=>`\n  • ${n} ${fx(v)}`).join("")).join("\n")||"(ยังไม่มีรายการ)")+`\nรวม ${fx(s.total)} บาท`+(E.budget?"\n"+btxt(E.budget,s.total):"")+(E.bal&&(E.bal.shift||E.bal.inc)?`\nยอดเงิน: ${E.bal.link?`รายได้ ${fx(E.bal.shift)}${E.bal.inc?` + รายรับเพิ่มเติม ${fx(E.bal.inc)}`:""}`:`รายรับ ${fx(E.bal.inc)}`} − ใช้ไป ${fx(E.bal.fixed+E.bal.spent)} = คงเหลือ ${fx(E.bal.left)} บาท${E.bal.left<0?" ⚠ ติดลบ":""}`:""))}
 // ---- สรุปรายวัน / เลือกหลายวัน ----
 const SEL=new Set();let SCOPE="month";
 const selDays=()=>SCOPE==="month"?[...Array(dimE()).keys()].map(i=>i+1):[...SEL].filter(d=>d>=1&&d<=dimE()).sort((a,b)=>a-b);

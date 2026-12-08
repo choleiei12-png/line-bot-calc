@@ -38,7 +38,7 @@ const color = t => t.color || COL[t.id] || (t.kind === "o" ? "#17a589" : t.kind 
 const fmt = n => Math.round(n).toLocaleString("th-TH");
 const pad = n => String(n).padStart(2, "0");
 const alias = t => t.name.replace(/^เวร/, "") || t.name;
-const bkk = now => { const d = new Date(now.getTime() + 7 * 36e5); return { Y: d.getUTCFullYear(), M: d.getUTCMonth(), D: d.getUTCDate() }; };
+const bkk = now => { const d = new Date(now.getTime() + 7 * 36e5); return { Y: d.getUTCFullYear(), M: d.getUTCMonth(), D: d.getUTCDate(), H: d.getUTCHours(), I: d.getUTCMinutes() }; };
 const key = (Y, M, d) => `${Y}-${pad(M + 1)}-${pad(d)}`;
 const dim = (Y, M) => new Date(Y, M + 1, 0).getDate();
 const find = (u, n) => { n = n.toLowerCase(); return u.types.find(t => [t.name, alias(t), t.short].some(x => x.toLowerCase() === n)); };
@@ -51,7 +51,10 @@ function calc(u, Y, M) {
     if (t.kind === "x") r.nx++; else if (t.kind === "o") { r.no++; r.mo += t.rate; } else { r.ns++; r.ms += t.rate; }
   });
   r.oth = u.other.reduce((s, o) => s + o.amt, 0); r.total = r.ms + r.mo + r.oth; r.exp = (u.expense || []).reduce((s, o) => s + o.amt, 0); r.net = r.total - r.exp;
-  const eb = ex(u); r.cal = expMonth(eb, Y, M).total; r.inc = incMonth(eb, Y, M).total; r.budget = eb.budget || 0; r.spent = r2(r.exp + r.cal); r.left = r2(r.total + r.inc - r.spent);
+  const eb = ex(u); r.link = eb.link !== false; // true = เชื่อมกับปฏิทินค่าใช้จ่าย (ค่าเริ่มต้น) · false = แยกกัน
+  r.calx = expMonth(eb, Y, M).total; r.incx = incMonth(eb, Y, M).total; // ยอดจริงฝั่งปฏิทินค่าใช้จ่าย
+  r.cal = r.link ? r.calx : 0; r.inc = r.link ? r.incx : 0; r.budget = r.link ? eb.budget || 0 : 0; // ฝั่งเวรเห็นเฉพาะตอนเชื่อม
+  r.spent = r2(r.exp + r.cal); r.left = r2(r.total + r.inc - r.spent);
   r.over = r.budget && r.cal > r.budget ? r2(r.cal - r.budget) : 0; r.bleft = r.budget ? r2(r.budget - r.cal) : 0; return r;
 }
 function monthData(u, Y, M) {
@@ -82,9 +85,9 @@ function shiftSummary(u, Y, mo) {
   return `สรุป ${MN[mo]} ${Y + 543}\nเวรปกติ ${c.ns} เวร: ${fmt(c.ms)}\nOT ${c.no} เวร: ${fmt(c.mo)}\nรายได้อื่น: ${fmt(c.oth)}\nวันหยุด ${c.nx} วัน\nรวม ${fmt(c.total)} บาท${c.inc ? `\nรายรับเพิ่มเติม ${fmtx(c.inc)} บาท` : ""}${c.exp ? `\nรายจ่ายประจำ ${fmt(c.exp)} บาท` : ""}${c.cal ? `\nค่าใช้จ่ายจากปฏิทิน ${fmtx(c.cal)} บาท` : ""}${c.spent || c.inc ? `\nยอดคงเหลือ ${fmtx(c.left)} บาท${c.left < 0 ? " ⚠ ติดลบ (ใช้เกินรายได้)" : ""}` : ""}${c.budget ? "\n" + budgetTxt(c.budget, c.cal) : ""}`;
 }
 const ASK = "จะใช้ปฏิทินอะไร?\n1. ปฏิทินเวร\n2. ปฏิทินค่าใช้จ่าย\n\nพิมพ์ 1 หรือ 2 (หรือพิมพ์ชื่อปฏิทินก็ได้)";
-const C0 = () => [["b","อาหารเช้า","#f5b83d"],["l","อาหารกลางวัน","#ee8a4b"],["d","อาหารเย็น","#3b2fd8"],["k","เครื่องดื่ม","#17a589"],["s","ของว่าง","#e0457b"],["fu","ค่าน้ำมัน","#e5484d"],["tr","ค่าเดินทาง","#2e86c1"],["hh","ของใช้","#0ea5a4"],["o","ค่าใช้จ่ายอื่นๆ","#9a97b3"]].map(([id,name,color]) => ({id,name,color}));
+const C0 = () => [["b","อาหารเช้า","#f5b83d"],["l","อาหารกลางวัน","#ee8a4b"],["d","อาหารเย็น","#3b2fd8"],["n","มื้อดึก","#6b5bd6"],["k","เครื่องดื่ม","#17a589"],["s","ของว่าง","#e0457b"],["fu","ค่าน้ำมัน","#e5484d"],["tr","ค่าเดินทาง","#2e86c1"],["hh","ของใช้","#0ea5a4"],["o","ค่าใช้จ่ายอื่นๆ","#9a97b3"]].map(([id,name,color]) => ({id,name,color}));
 const ex = u => {
-  const e = u.exp || (u.exp = { cats: C0(), items: {}, budget: 0, v: 5 });
+  const e = u.exp || (u.exp = { cats: C0(), items: {}, budget: 0, v: 6 });
   if (!e.v) { // ย้ายจากชุดหมวดรุ่นแรก (อาหาร/เดินทาง/ของใช้/ที่พัก/อื่นๆ) มาเป็นประเภทอาหาร
     if (e.cats.length === 5 && ["f","t","g","h","o"].every((id, i) => e.cats[i].id === id)) {
       e.cats = C0(); Object.keys(e.items).forEach(k => e.items[k].forEach(x => { x.c = x.c === "f" ? "l" : ""; }));
@@ -106,12 +109,17 @@ const ex = u => {
     if (!e.cats.some(c => c.id === "hh") && !findCat(e, "ของใช้")) { const at = e.cats.findIndex(c => c.id === "o"); e.cats.splice(at < 0 ? e.cats.length : at, 0, { id: "hh", name: "ของใช้", color: "#0ea5a4" }); }
     e.v = 5;
   }
+  if (e.v < 6) { // เพิ่มประเภท "มื้อดึก" ให้ผู้ใช้เดิม (เลือกมื้อตามเวลาอัตโนมัติ)
+    if (!e.cats.some(c => c.id === "n") && !findCat(e, "ดึก")) { const at = e.cats.findIndex(c => c.id === "d"); e.cats.splice(at < 0 ? e.cats.length : at + 1, 0, { id: "n", name: "มื้อดึก", color: "#6b5bd6" }); }
+    e.v = 6;
+  }
+  if (!e.meal) e.meal = { b: 360, l: 720, d: 960, n: 1141 }; // นาทีที่แต่ละมื้อเริ่ม: เช้า 06:00 · กลางวัน 12:00 · เย็น 16:00 · มื้อดึก 19:01 (ก่อนเช้า = มื้อดึก)
   if (!e.zero) e.zero = {}; // วันที่ระบุว่าไม่มีค่าใช้จ่าย (ยอด 0)
   return e;
 };
 const NOCAT = { id: "", name: "ไม่มีหมวด", color: "#9a97b3" };
 const catOf = (e, id) => e.cats.find(c => c.id === id) || NOCAT;
-const findCat = (e, n) => { n = n.toLowerCase(); return e.cats.find(c => { const x = c.name.toLowerCase(); return x === n || x.replace(/^(อาหาร|ค่าใช้จ่าย|ค่า)/, "") === n || (n === "อื่น" && x === "ค่าใช้จ่ายอื่นๆ"); }); }; // พิมพ์ "เช้า" ได้เท่ากับ "อาหารเช้า"
+const findCat = (e, n) => { n = n.toLowerCase(); return e.cats.find(c => { const x = c.name.toLowerCase(); return x === n || x.replace(/^(อาหาร|ค่าใช้จ่าย|ค่า|มื้อ)/, "") === n || (n === "อื่น" && x === "ค่าใช้จ่ายอื่นๆ"); }); }; // พิมพ์ "เช้า" ได้เท่ากับ "อาหารเช้า"
 const r2 = n => Math.round(n * 100) / 100;
 const budgetTxt = (b, spent) => b ? (spent > b ? `⚠ เกินงบ ${fmtx(spent - b)} บาท (งบ ${fmtx(b)})` : `งบ ${fmtx(b)} · ยอดคงเหลือ ${fmtx(b - spent)} บาท`) : "";
 const fmtx = n => (+n).toLocaleString("th-TH", { maximumFractionDigits: 2 });
@@ -128,13 +136,68 @@ function addCat(e, name, color) {
   const c = { id: "c" + newId(), name, color: /^#[0-9a-f]{6}$/i.test(color) ? color : PAL[e.cats.length % PAL.length] };
   e.cats.push(c); return { ok: c };
 }
-function addExp(e, k, cat, amt, note) {
+function addExp(e, k, cat, amt, note, t) {
   amt = Math.min(1e8, r2(+amt)); if (!(amt > 0)) return { err: "ต้องใส่จำนวนเงินมากกว่า 0" };
   const list = e.items[k] || (e.items[k] = []);
   if (list.length >= 100) return { err: "วันนี้มีรายการเยอะเกินไป (สูงสุด 100)" };
-  list.push({ i: newId(), c: cat, a: amt, n: String(note || "").trim().slice(0, 120) });
+  const item = { i: newId(), c: cat, a: amt, n: String(note || "").trim().slice(0, 120) }; if (t != null) item.t = t; // t = เวลาที่จด (นาทีนับจากเที่ยงคืน)
+  list.push(item);
   if (e.zero) delete e.zero[k];
-  return { ok: true };
+  return { ok: true, item };
+}
+// ===== ช่วงเวลามื้ออาหาร (เลือกมื้ออัตโนมัติตามเวลาที่จด · เลือกเอง/แก้เวลาได้) =====
+const hm = n => `${pad(Math.floor(n / 60))}:${pad(n % 60)}`;
+const mealId = (e, min) => { const m = e.meal; return min >= m.n || min < m.b ? "n" : min >= m.d ? "d" : min >= m.l ? "l" : "b"; };
+const mealCat = (e, now) => { if (e.mealAuto === false) return ""; const { H, I } = bkk(now), id = mealId(e, H * 60 + I); return e.cats.some(c => c.id === id) ? id : ""; };
+const mealTxt = e => { const m = e.meal; return `เช้า ${hm(m.b)}–${hm(m.l - 1)}\nกลางวัน ${hm(m.l)}–${hm(m.d - 1)}\nเย็น ${hm(m.d)}–${hm(m.n - 1)}\nมื้อดึก ${hm(m.n)}–${hm(m.b - 1)}`; };
+function parseHM(v) {
+  if (typeof v === "number") return Number.isInteger(v) && v >= 0 && v < 1440 ? v : null;
+  const m = String(v == null ? "" : v).trim().match(/^(\d{1,2})(?:[:.](\d{2}))?$/); if (!m) return null;
+  const h = +m[1], mi = +(m[2] || 0); return h < 24 && mi < 60 ? h * 60 + mi : null;
+}
+function setMeal(e, b) {
+  if (b.reset) { e.meal = { b: 360, l: 720, d: 960, n: 1141 }; e.mealAuto = true; return { ok: true }; }
+  const m = Object.assign({}, e.meal);
+  for (const k of ["b", "l", "d", "n"]) if (b[k] !== undefined && b[k] !== "") { const v = parseHM(b[k]); if (v === null) return { err: "รูปแบบเวลาไม่ถูกต้อง (เช่น 06:00)" }; m[k] = v; }
+  if (!(m.b < m.l && m.l < m.d && m.d < m.n)) return { err: "เวลาต้องเรียงจาก เช้า → กลางวัน → เย็น → มื้อดึก (ก่อนเวลาเช้าถือเป็นมื้อดึก)" };
+  e.meal = m; if (b.auto !== undefined) e.mealAuto = !!b.auto; return { ok: true };
+}
+function findItem(e, id) { for (const k of Object.keys(e.items)) { const x = e.items[k].find(i => i.i === id); if (x) return { k, x }; } return null; }
+const itemTxt = (e, k, x) => `${x.n || "(ไม่ระบุเมนู)"} ฿${fmtx(x.a)} · ${catOf(e, x.c).name} (${fd(k)}${x.t != null ? " " + hm(x.t) : ""})`;
+// การ์ด "จดสำเร็จ" (LINE Flex Message) — ปุ่ม ✏️ แก้ไข / ✕ ลบ ส่งกลับเป็น postback
+const PINK = "#D6336C";
+function expCard(u, k, x, o = {}) {
+  const e = ex(u), c = catOf(e, x.c), [yy, mo, dd] = k.split("-").map(Number), mm = expMonth(e, yy, mo - 1), tot = mm.by[x.c] || 0;
+  const when = `${dd} ${MN[mo - 1]} ${yy + 543}` + (x.t != null ? ` ${hm(x.t)}` : ""), nm = x.n || "(ไม่ระบุเมนู)";
+  const btn = (ic, bg, fg, label, data, shown) => ({ type: "box", layout: "vertical", flex: 0, width: "34px", height: "34px", backgroundColor: bg, cornerRadius: "md", justifyContent: "center",
+    action: { type: "postback", label, data, displayText: shown.slice(0, 300) }, contents: [{ type: "text", text: ic, size: "sm", align: "center", color: fg }] });
+  const body = [
+    { type: "box", layout: "horizontal", spacing: "sm", alignItems: "center", contents: [
+      { type: "box", layout: "vertical", flex: 0, backgroundColor: PINK, cornerRadius: "lg", paddingTop: "2px", paddingBottom: "2px", paddingStart: "10px", paddingEnd: "10px", contents: [{ type: "text", text: "รายจ่าย", size: "xs", weight: "bold", color: "#ffffff" }] },
+      { type: "text", text: "- " + c.name, size: "md", weight: "bold", flex: 1, wrap: true, color: "#1F2A44" }] },
+    { type: "text", text: when, size: "xs", color: "#6B7280" }];
+  if (o.auto) body.push({ type: "text", text: `🕒 จัดเป็น “${c.name}” ให้อัตโนมัติตามเวลา · แตะ ✏️ เพื่อเปลี่ยน`, size: "xxs", color: "#8A6D1D", wrap: true });
+  body.push(
+    { type: "box", layout: "horizontal", spacing: "sm", alignItems: "center", margin: "sm", contents: [
+      { type: "text", text: nm, size: "lg", flex: 1, wrap: true, color: "#1F2A44" },
+      { type: "text", text: "฿" + fmtx(x.a), size: "lg", weight: "bold", color: PINK, flex: 0 },
+      btn("✏️", "#EEF1F5", "#1F2A44", "แก้ไข", `แก้ไขรายการ ${x.i}`, `แก้ไข ${nm} ฿${fmtx(x.a)}`),
+      btn("✕", "#FDE8EA", "#E5484D", "ลบ", `ลบรายการ ${x.i}`, `ลบ ${nm} ฿${fmtx(x.a)}`)] },
+    { type: "separator", margin: "md", color: "#1F2A44" },
+    { type: "box", layout: "horizontal", margin: "md", contents: [
+      { type: "text", text: c.name, weight: "bold", size: "lg", flex: 1, gravity: "center", wrap: true, color: "#1F2A44" },
+      { type: "box", layout: "vertical", flex: 0, contents: [
+        { type: "text", text: "฿" + fmtx(tot), size: "lg", weight: "bold", color: PINK, align: "end" },
+        { type: "box", layout: "vertical", height: "4px", margin: "xs", backgroundColor: PINK, cornerRadius: "md", contents: [{ type: "filler" }] }] }] },
+    { type: "text", text: `รอบรวม: รายเดือน (${MN[mo - 1]} ${yy + 543})`, size: "xs", color: "#6B7280", align: "end", margin: "md" });
+  const title = o.title || "จดสำเร็จ ✅";
+  return { alt: `${title.replace(" ✅", "")}: ${nm} ฿${fmtx(x.a)} (${c.name})`, flex: { type: "bubble", size: "mega",
+    header: { type: "box", layout: "horizontal", backgroundColor: "#FBF3E1", paddingAll: "18px", alignItems: "center", contents: [
+      { type: "box", layout: "vertical", flex: 1, contents: [
+        { type: "text", text: title, weight: "bold", size: "xl", color: "#1F2A44" },
+        { type: "text", text: "อย่าลืมตรวจรายการที่จดด้วยนะ", size: "xs", color: "#4A4F5C", wrap: true, margin: "md" }] },
+      { type: "text", text: "🧾", size: "4xl", flex: 0, gravity: "center" }] },
+    body: { type: "box", layout: "vertical", spacing: "md", paddingAll: "18px", contents: body } } };
 }
 function expMonth(e, Y, M) {
   const by = {}, days = {}, menus = {}, zero = []; let total = 0, n = 0;
@@ -162,13 +225,20 @@ function delInc(e, Y, M, id) {
   const k = incKey(Y, M), l = ((e.inc && e.inc[k]) || []).filter(x => x.i !== id);
   if (l.length) e.inc[k] = l; else if (e.inc) delete e.inc[k];
 }
+// ยอดเงินฝั่งปฏิทินค่าใช้จ่าย: เชื่อม = รวมรายได้เวร+รายจ่ายประจำ · แยก = เฉพาะรายรับที่ใส่ − ค่าใช้จ่ายในปฏิทิน
+function balOf(u, Y, M) {
+  const c = calc(u, Y, M);
+  return c.link ? { link: true, shift: c.total, inc: c.incx, fixed: c.exp, spent: c.calx, left: c.left }
+    : { link: false, shift: 0, inc: c.incx, fixed: 0, spent: c.calx, left: r2(c.incx - c.calx) };
+}
 function balText(u, Y, M) {
-  const c = calc(u, Y, M), l = incMonth(ex(u), Y, M).list;
-  return `ยอดเงิน ${MN[M]} ${Y + 543}\nรายได้จากเวร/รายได้อื่น ${fmtx(c.total)} บาท`
-    + (c.inc ? `\nรายรับเพิ่มเติม +${fmtx(c.inc)} บาท` + l.map((x, i) => `\n  ${i + 1}. ${x.n || "ไม่ระบุ"} ${fmtx(x.a)}`).join("") : "")
-    + (c.exp ? `\nรายจ่ายประจำ −${fmtx(c.exp)} บาท` : "") + (c.cal ? `\nค่าใช้จ่ายจากปฏิทิน −${fmtx(c.cal)} บาท` : "")
-    + `\nยอดคงเหลือ ${fmtx(c.left)} บาท${c.left < 0 ? " ⚠ ติดลบ (ใช้เกินรายได้)" : ""}`
-    + (c.left < 0 ? "\n\nได้เงินเพิ่ม? พิมพ์ เช่น รายรับ 500 โบนัส เพื่อบวกเข้ายอดเดือนนี้" : "");
+  const b = balOf(u, Y, M), l = incMonth(ex(u), Y, M).list, ik = b.link ? "รายรับเพิ่มเติม" : "รายรับ";
+  return `ยอดเงิน ${MN[M]} ${Y + 543}${b.link ? "" : " (แยกจากปฏิทินเวร)"}`
+    + (b.link ? `\nรายได้จากเวร/รายได้อื่น ${fmtx(b.shift)} บาท` : "")
+    + (b.inc || !b.link ? `\n${ik} +${fmtx(b.inc)} บาท` + l.map((x, i) => `\n  ${i + 1}. ${x.n || "ไม่ระบุ"} ${fmtx(x.a)}`).join("") : "")
+    + (b.fixed ? `\nรายจ่ายประจำ −${fmtx(b.fixed)} บาท` : "") + (b.spent ? `\nค่าใช้จ่ายจากปฏิทิน −${fmtx(b.spent)} บาท` : "")
+    + `\nยอดคงเหลือ ${fmtx(b.left)} บาท${b.left < 0 ? " ⚠ ติดลบ (ใช้เกินรายได้)" : ""}`
+    + (b.left < 0 ? "\n\nได้เงินเพิ่ม? พิมพ์ เช่น รายรับ 500 โบนัส เพื่อบวกเข้ายอดเดือนนี้" : "");
 }
 // ===== ของใช้ในบ้าน: ต้องซื้อ / ยังมีอยู่ (ราคาปกติ / ราคาโปร, ราคานี้ได้กี่ชิ้น, จำนวนที่มีเป็นชิ้น) =====
 const G0 = () => [["bath", "ของใช้ในห้องน้ำ"], ["kit", "ของใช้ในครัว"], ["oth", "ของใช้อื่นๆ"]].map(([id, name]) => ({ id, name }));
@@ -348,9 +418,9 @@ function stockCmd(u, t, now) {
   return null;
 }
 function expData(u, Y, M) {
-  const e = ex(u), m = expMonth(e, Y, M), c = calc(u, Y, M);
-  return { Y, M, days: m.days, zero: m.zero, cats: e.cats, budget: e.budget || 0, sum: { total: m.total, n: m.n, by: m.by, menus: m.menus }, stock: stockData(u),
-    inc: incMonth(e, Y, M).list, bal: { shift: c.total, inc: c.inc, fixed: c.exp, spent: c.cal, left: c.left } };
+  const e = ex(u), m = expMonth(e, Y, M);
+  return { link: e.link !== false, meal: e.meal, mealAuto: e.mealAuto !== false, Y, M, days: m.days, zero: m.zero, cats: e.cats, budget: e.budget || 0, sum: { total: m.total, n: m.n, by: m.by, menus: m.menus }, stock: stockData(u),
+    inc: incMonth(e, Y, M).list, bal: balOf(u, Y, M) };
 }
 function expBreakdown(e, by, menus) {
   const L = Object.keys(by).map(id => [id, catOf(e, id).name, by[id]]).sort((a, b) => b[2] - a[2]);
@@ -362,7 +432,7 @@ function expSummary(u, Y, M) {
   if (!m.n) return `ยังไม่มีค่าใช้จ่าย ${MN[M]} ${Y + 543}\nพิมพ์ เช่น จ่าย กลางวัน 60 ข้าวมันไก่`;
   return `ค่าใช้จ่าย ${MN[M]} ${Y + 543}\n` + expBreakdown(e, m.by, m.menus) + `\nรวม ${fmtx(m.total)} บาท (${m.n} รายการ)`
     + (e.budget ? "\n" + budgetTxt(e.budget, m.total) : "")
-    + (c => c.total || c.inc ? "\n\n" + balText(u, Y, M) : "")(calc(u, Y, M));
+    + (b => b.shift || b.inc ? "\n\n" + balText(u, Y, M) : "")(balOf(u, Y, M));
 }
 // รายการจ่ายรายวัน: ทั้งเดือน / วันเดียว / หลายวัน / ช่วงวัน แล้วสรุปรวมให้
 const BADDAY = "รูปแบบวันที่ไม่ถูกต้อง ตัวอย่าง: รายการจ่าย 16 / รายการจ่าย 16 18 20 / รายการจ่าย 16-20 / รายการจ่าย 16/11 / รายการจ่าย เดือน 9";
@@ -397,29 +467,74 @@ function expRange(u, now, args) {
   return `รายการจ่าย ${head}\nรวม ${fmtx(total)} บาท (${n} รายการ ใน ${rows.length} วัน · เฉลี่ย ${fmtx(total / keys.length)}/วัน หาร ${keys.length} วัน)` + (args && keys.length > rows.length ? `\n(ไม่มีรายการ ${keys.length - rows.length} วัน)` : "")
     + "\n\n" + rows.join("\n") + budgetOfRange(e, keys);
 }
-function expAdd(u, text, now) {
-  const e = ex(u), { Y, M, D: today } = bkk(now), ok = [], bad = [], made = [];
+const UNK = "ไม่เข้าใจข้อความ ลองพิมพ์ เช่น 16 เช้า หรือพิมพ์ ช่วยเหลือ";
+const CMDW = /^(สรุป|ลบ|ตั้ง|เพิ่ม|ทีม|รับ|ปฏิเสธ|ยกเลิก|แลก|ฝาก|เข้า|ออก|งบ|ยอด|ราย|หมด|ซื้อ|ใช้|เติม|ยังมี|จำนวน|ราคา|โปร|ของ|แก้|ย้าย|เวลา|มื้อ|ชื่อ|สร้าง|คำขอ|ปฏิทิน|ลิงก์|ตาราง|ช่วย|เชื่อม|แยก|หมวด|ไม่จ่าย|จ่าย|รีเซ็ต|ยืนยัน)/;
+// จ่าย [วัน] ประเภท ยอด [เมนู] · จ่าย ชื่อรายการ ยอด · จ่าย ยอด ชื่อรายการ — ไม่ใส่ประเภท = เลือกมื้อตามเวลาให้ (เลือกเอง/แก้ทีหลังได้)
+function expAdd(u, text, now, bare) {
+  const e = ex(u), { Y, M, D: today, H, I } = bkk(now), ok = [], bad = [], got = [];
   text.split("\n").forEach(raw => {
     const line = raw.trim().replace(/^จ่าย\s+/, ""); if (!line) return;
-    const m = line.match(/^(?:(\d{1,2}(?:\/\d{1,2})?)\s+)?(\S+)\s+(\d[\d,]*(?:\.\d{1,2})?)(?:\s+(.+))?$/);
-    if (!m) { bad.push(`${line} (รูปแบบไม่ถูกต้อง)`); return; }
-    const k = m[1] ? dkey(m[1], now) : key(Y, M, today); if (!k) { bad.push(`${line} (วันที่ไม่ถูกต้อง)`); return; }
-    if (!(r2(+m[3].replace(/,/g, "")) > 0)) { bad.push(`${line} (ต้องใส่จำนวนเงินมากกว่า 0)`); return; }
-    let c = findCat(e, m[2]);
-    if (!c) { const r = addCat(e, m[2]); if (r.err) { bad.push(`${line} (${r.err})`); return; } c = r.ok; made.push(c.name); }
-    const amt = +m[3].replace(/,/g, ""), note = (m[4] || "").trim().slice(0, 120), r = addExp(e, k, c.id, amt, note);
+    let day, amtS, rest, name, cat = null, m;
+    if ((m = line.match(/^(?:(\d{1,2}(?:\/\d{1,2})?)\s+)?(\S+)\s+(\d[\d,]*(?:\.\d{1,2})?)(?:\s+(.+))?$/))) { day = m[1]; amtS = m[3]; rest = m[4]; cat = findCat(e, m[2]) || null; name = cat ? "" : m[2]; }
+    else if ((m = line.match(/^(?:(\d{1,2}(?:\/\d{1,2})?)\s+)?(\D.*?)\s+(\d[\d,]*(?:\.\d{1,2})?)(?:\s+(.+))?$/))) { day = m[1]; amtS = m[3]; rest = m[4]; name = m[2].trim(); }
+    else if ((m = line.match(/^(\d[\d,]*(?:\.\d{1,2})?)\s+(\D.*)$/))) { amtS = m[1]; name = m[2].trim(); }
+    else { bad.push(`${line} (รูปแบบไม่ถูกต้อง)`); return; }
+    const k = day ? dkey(day, now) : key(Y, M, today); if (!k) { bad.push(`${line} (วันที่ไม่ถูกต้อง)`); return; }
+    const amt = +amtS.replace(/,/g, ""); if (!(r2(amt) > 0)) { bad.push(`${line} (ต้องใส่จำนวนเงินมากกว่า 0)`); return; }
+    const auto = !cat, cid = cat ? cat.id : mealCat(e, now), note = cat ? (rest || "").trim().slice(0, 120) : (name + (rest ? ` (${rest.trim()})` : "")).slice(0, 120);
+    const r = addExp(e, k, cid, amt, note, k === key(Y, M, today) ? H * 60 + I : undefined);
     if (r.err) { bad.push(`${line} (${r.err})`); return; }
-    ok.push(`${fd(k)} ${c.name}${note ? " " + note : ""} ${fmtx(amt)}`);
+    got.push({ k, item: r.item, auto: auto && cid !== "" }); ok.push(`${fd(k)} ${catOf(e, cid).name}${note ? " " + note : ""} ${fmtx(amt)}`);
   });
   save();
-  if (!ok.length) return "บันทึกไม่ได้\n" + bad.join("\n") + "\n\nตัวอย่าง: จ่าย กลางวัน 60 ข้าวมันไก่ หรือ จ่าย 16 เช้า 40 ไข่กระทะ";
+  if (!ok.length) return bare ? UNK : "บันทึกไม่ได้\n" + bad.join("\n") + "\n\nตัวอย่าง: จ่าย กลางวัน 60 ข้าวมันไก่ · จ่าย 16 เช้า 40 ไข่กระทะ · จ่าย กินกาแฟ 80 (ไม่ใส่ประเภท = เลือกมื้อตามเวลาให้)";
+  if (ok.length === 1 && !bad.length) return expCard(u, got[0].k, got[0].item, { auto: got[0].auto });
   const mm = expMonth(e, Y, M);
-  return `บันทึกค่าใช้จ่าย ${ok.length} รายการ\n` + ok.join("\n") + (made.length ? `\n(สร้างประเภทใหม่: ${made.join(", ")})` : "")
+  return `บันทึกค่าใช้จ่าย ${ok.length} รายการ\n` + ok.join("\n")
     + (bad.length ? "\n\nบันทึกไม่ได้:\n" + bad.join("\n") : "") + `\n\nรวม${MN[M]} ${fmtx(mm.total)} บาท` + (e.budget ? "\n" + budgetTxt(e.budget, mm.total) : "");
 }
-function expCmd(u, text, now) {
+const editing = new Map(); // uid -> { id, t } รายการที่กำลังแก้ไข (ไม่เก็บลงไฟล์)
+function expCmd(u, text, now, uid) {
   const t = text.trim(), { Y, M } = bkk(now); let m;
   if ((m = t.match(/^จ่าย\s+([\s\S]+)$/))) return expAdd(u, m[1], now);
+  // ----- แก้ไข/ลบรายการที่จด (ปุ่ม ✏️ ✕ บนการ์ด หรือพิมพ์เอง) -----
+  if ((m = t.match(/^แก้ไขรายการ\s+(\S+)$/))) {
+    const e = ex(u), f = findItem(e, m[1]); if (!f) return "ไม่พบรายการนี้แล้ว (อาจถูกลบไปแล้ว)";
+    editing.set(uid, { id: f.x.i, t: Date.now() });
+    return { text: `✏️ แก้ไขรายการ\n${itemTxt(e, f.k, f.x)}\n\n• แตะปุ่มด้านล่างเพื่อย้ายไปมื้อ/ประเภทอื่น\n• พิมพ์ แก้ยอด 90 เพื่อเปลี่ยนยอด\n• พิมพ์ แก้ชื่อ ข้าวมันไก่ เพื่อเปลี่ยนชื่อ\n• พิมพ์ แก้เวลา 08:30 เพื่อเปลี่ยนเวลา (ระบบย้ายมื้อตามเวลาให้)`,
+      quick: e.cats.filter(c => c.id !== f.x.c).slice(0, 11).map(c => ({ label: c.name, data: `ย้ายหมวด ${f.x.i} ${c.id}`, display: `ย้ายไป ${c.name}` })).concat([{ label: "🗑 ลบรายการ", data: `ลบรายการ ${f.x.i}`, display: "ลบรายการนี้" }]) };
+  }
+  if ((m = t.match(/^ย้ายหมวด\s+(\S+)\s+(\S+)$/))) {
+    const e = ex(u), f = findItem(e, m[1]); if (!f) return "ไม่พบรายการนี้แล้ว"; if (!e.cats.some(c => c.id === m[2])) return "ไม่พบประเภทนี้แล้ว";
+    f.x.c = m[2]; save(); return expCard(u, f.k, f.x, { title: "แก้ไขสำเร็จ ✅" });
+  }
+  if ((m = t.match(/^(แก้ยอด|แก้ชื่อ|แก้เวลา)\s+(.+)$/))) {
+    const g = editing.get(uid), e = ex(u), f = g && Date.now() - g.t < 15 * 6e4 ? findItem(e, g.id) : null;
+    if (!f) return "ยังไม่ได้เลือกรายการ แตะ ✏️ ที่การ์ดรายการก่อน แล้วค่อยพิมพ์ เช่น แก้ยอด 90";
+    const v = m[2].trim();
+    if (m[1] === "แก้ยอด") { const a = r2(+v.replace(/,/g, "")); if (!(a > 0 && a <= 1e8)) return "ต้องใส่จำนวนเงินมากกว่า 0 เช่น แก้ยอด 90"; f.x.a = a; }
+    else if (m[1] === "แก้ชื่อ") f.x.n = v.slice(0, 120);
+    else { const tm = parseHM(v); if (tm === null) return "รูปแบบเวลาไม่ถูกต้อง เช่น แก้เวลา 08:30"; f.x.t = tm; if (["b", "l", "d", "n"].includes(f.x.c) && e.mealAuto !== false) { const id = mealId(e, tm); if (e.cats.some(c => c.id === id)) f.x.c = id; } }
+    save(); return expCard(u, f.k, f.x, { title: "แก้ไขสำเร็จ ✅" });
+  }
+  if ((m = t.match(/^ลบรายการ\s+(\S+)$/))) {
+    const e = ex(u), f = findItem(e, m[1]); if (!f) return "ไม่พบรายการนี้แล้ว (อาจถูกลบไปแล้ว)";
+    return { text: `ลบรายการนี้ใช่ไหม?\n${itemTxt(e, f.k, f.x)}`, quick: [{ label: "🗑 ลบเลย", data: `ยืนยันลบรายการ ${f.x.i}`, display: "ลบเลย" }, { label: "ไม่ลบ", data: "ยกเลิกลบ", display: "ไม่ลบ" }] };
+  }
+  if ((m = t.match(/^ยืนยันลบรายการ\s+(\S+)$/))) {
+    const e = ex(u), f = findItem(e, m[1]); if (!f) return "ไม่พบรายการนี้แล้ว (อาจถูกลบไปแล้ว)";
+    const l = e.items[f.k].filter(i => i !== f.x); if (l.length) e.items[f.k] = l; else delete e.items[f.k]; save();
+    return `ลบ ${f.x.n || "รายการ"} ฿${fmtx(f.x.a)} แล้ว ✅\nรวม${MN[M]} ${fmtx(expMonth(e, Y, M).total)} บาท`;
+  }
+  if (t === "ยกเลิกลบ") return "ไม่ลบแล้ว 👍";
+  // ----- ช่วงเวลามื้ออาหาร -----
+  if (t === "เวลามื้อ") { const e = ex(u); return `🕒 ช่วงเวลามื้ออาหาร\n${mealTxt(e)}\n\nเลือกมื้ออัตโนมัติ: ${e.mealAuto === false ? "ปิด" : "เปิด"}\n\nแก้: ตั้งเวลามื้อ เช้า 05:30 (หรือ กลางวัน / เย็น / ดึก)\nปิด/เปิดอัตโนมัติ: มื้ออัตโนมัติ ปิด\nคืนค่าเริ่มต้น: รีเซ็ตเวลามื้อ`; }
+  if ((m = t.match(/^ตั้งเวลามื้อ\s+(เช้า|กลางวัน|เย็น|ดึก|มื้อดึก)\s+(\d{1,2}(?:[:.]\d{2})?)$/))) {
+    const e = ex(u), r = setMeal(e, { [{ เช้า: "b", กลางวัน: "l", เย็น: "d", ดึก: "n", มื้อดึก: "n" }[m[1]]]: m[2] }); if (r.err) return r.err; save();
+    return `ตั้งเวลามื้อแล้ว ✅\n${mealTxt(e)}`;
+  }
+  if ((m = t.match(/^มื้ออัตโนมัติ\s+(เปิด|ปิด)$/))) { ex(u).mealAuto = m[1] === "เปิด"; save(); return m[1] === "เปิด" ? "เปิดเลือกมื้ออัตโนมัติตามเวลาแล้ว 🕒" : "ปิดเลือกมื้ออัตโนมัติแล้ว (ถ้าไม่ใส่ประเภท รายการจะไม่มีหมวด)"; }
+  if (t === "รีเซ็ตเวลามื้อ") { const e = ex(u); setMeal(e, { reset: true }); save(); return `คืนค่าเริ่มต้นแล้ว ✅\n${mealTxt(e)}`; }
   if ((m = t.match(/^(?:รายรับ|รับเพิ่ม)\s+(\d[\d,]*(?:\.\d+)?)(?:\s+(.+))?$/))) { // รายรับ 500 โบนัส — บวกเข้ายอดเดือนนี้
     const r = addInc(ex(u), Y, M, m[1].replace(/,/g, ""), m[2]); if (r.err) return r.err; save();
     return `เพิ่มรายรับ ${fmtx(m[1].replace(/,/g, ""))} บาท${m[2] ? ` (${m[2].trim().slice(0, 40)})` : ""} เข้ายอด ${MN[M]} ${Y + 543} แล้ว\n\n` + balText(u, Y, M);
@@ -429,6 +544,8 @@ function expCmd(u, text, now) {
     delInc(e, Y, M, x.i); save(); return `ลบรายรับ ${x.n || "ไม่ระบุ"} ${fmtx(x.a)} บาทแล้ว\n\n` + balText(u, Y, M);
   }
   if (t === "รายรับ") return balText(u, Y, M);
+  if (/^(?:เชื่อม|ผูก)(?:ปฏิทิน|ปฏิทินค่าใช้จ่าย)$/.test(t)) { ex(u).link = true; save(); return "เชื่อมปฏิทินเวรกับปฏิทินค่าใช้จ่ายแล้ว 🔗\n• ยอดคงเหลือ = รายได้เวร + รายรับเพิ่มเติม − (รายจ่ายประจำ + ค่าใช้จ่ายจากปฏิทิน)\n• ปฏิทินเวรจะเห็นค่าใช้จ่ายและงบ\n\nพิมพ์ แยกปฏิทิน เพื่อแยกกลับ"; }
+  if (/^(?:แยก|ไม่เชื่อม)(?:ปฏิทิน|ปฏิทินค่าใช้จ่าย)$/.test(t)) { ex(u).link = false; save(); return "แยกปฏิทินเวรกับปฏิทินค่าใช้จ่ายแล้ว ✂️\n• ปฏิทินเวร: รายได้เวร − รายจ่ายประจำ\n• ปฏิทินค่าใช้จ่าย: รายรับที่ใส่เอง (รายรับ 500 โบนัส) − ค่าใช้จ่ายในปฏิทิน\n\nพิมพ์ เชื่อมปฏิทิน เพื่อรวมกลับ (ข้อมูลที่จดไว้ไม่หาย)"; }
   if ((m = t.match(/^(?:ยอดเงิน|ยอดคงเหลือ)\s*(\d{1,2})?$/))) { const mo = m[1] ? +m[1] - 1 : M; return mo < 0 || mo > 11 ? "เดือนต้องเป็น 1–12" : balText(u, Y, mo); }
   if ((m = t.match(/^(?:ไม่จ่าย|ไม่มีค่าใช้จ่าย)(?:\s+(.+))?$/))) {
     const e = ex(u), keys = m[1] ? parseDayArgs(m[1].trim(), Y, M) : [key(Y, M, bkk(now).D)];
@@ -646,6 +763,10 @@ const HELP = `วิธีใช้
 • ลบจ่าย 16  หรือ  ลบจ่าย 16 2 (ลบรายการที่ 2 ของวันที่ 16)
 • หมวด / เพิ่มหมวด ชานม / ลบหมวด ชานม
 • งบ 15000 — ตั้งงบต่อเดือน
+• กินกาแฟ 80 — พิมพ์ "ชื่อรายการ ราคา" ได้เลย (ไม่ต้องพิมพ์ จ่าย) ได้การ์ดจดสำเร็จ มีปุ่ม ✏️ แก้ไข / ✕ ลบ
+• ไม่ใส่ประเภท = เลือกมื้อตามเวลา: เช้า 06:00–11:59 · กลางวัน 12:00–15:59 · เย็น 16:00–19:00 · หลังจากนั้นมื้อดึก (พิมพ์ประเภทเองก็ได้)
+• เวลามื้อ — ดู/แก้ช่วงเวลา (ตั้งเวลามื้อ เช้า 05:30 · มื้ออัตโนมัติ ปิด · รีเซ็ตเวลามื้อ)
+• เชื่อมปฏิทิน / แยกปฏิทิน — เลือกให้ปฏิทินเวรกับค่าใช้จ่ายรวมยอดกัน หรือแยกกัน
 • รายรับ 500 โบนัส — เพิ่มรายรับเข้ายอดเงินเดือนนี้ (ใช้ตอนยอดติดลบแล้วได้เงินเพิ่มมา) · รายรับ = ดูรายการ · ลบรายรับ 2 · ยอดเงิน / ยอดเงิน 9 = ดูยอดคงเหลือ
 
 ทีม / แลกเวร
@@ -742,18 +863,28 @@ function handle(id, text, now = new Date(), base = "") {
   if ((m = t.match(/^ลบรายจ่าย\s+(\S+)$/))) { u.expense = (u.expense || []).filter(x => x.name !== m[1]); save(); return `ลบรายจ่าย ${m[1]} แล้ว`; }
   if ((m = t.match(/^ลบรายได้อื่น\s+(\S+)$/))) { u.other = u.other.filter(x => x.name !== m[1]); save(); return `ลบ ${m[1]} แล้ว`; }
   if ((m = t.match(/^ชื่อ\s+(.+)$/))) { const r = rename(u, id, m[1]); return r.err || r.ok; }
-  const xr = expCmd(u, text, now); if (xr) return xr;
+  const xr = expCmd(u, text, now, id); if (xr) return xr;
   const g = teamCmd(u, id, t, now); if (g) return g;
   const r = parseDays(u, text, Y, M), ds = Object.keys(r);
-  if (!ds.length) return "ไม่เข้าใจข้อความ ลองพิมพ์ เช่น 16 เช้า หรือพิมพ์ ช่วยเหลือ";
+  if (!ds.length) { // พิมพ์ "ชื่อรายการ ราคา" เช่น กินกาแฟ 80 = จดค่าใช้จ่าย (เลือกมื้อตามเวลาให้)
+    const bm = t.match(/^([^\d\s][^\d\n]{0,38}?)\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:บาท|฿)?$/);
+    if (bm && !CMDW.test(bm[1])) return expAdd(u, `${bm[1].trim()} ${bm[2]}`, now, true);
+    return UNK;
+  }
   ds.forEach(d => { u.days[key(Y, M, d)] = r[d]; }); save();
   return `บันทึก ${ds.length} วัน แล้ว\nรายได้เดือนนี้ ${fmt(calc(u, Y, M).total)} บาท`;
 }
 
+function lineMsg(out) { // out = ข้อความล้วน | { flex, alt, quick? } | { text, quick? }
+  if (typeof out === "string") return { type: "text", text: out.slice(0, 4900) };
+  const m = out.flex ? { type: "flex", altText: String(out.alt || "การ์ดจากบอท").slice(0, 400), contents: out.flex } : { type: "text", text: String(out.text || "").slice(0, 4900) };
+  if (out.quick && out.quick.length) m.quickReply = { items: out.quick.slice(0, 13).map(q => ({ type: "action", action: { type: "postback", label: String(q.label).slice(0, 20), data: String(q.data).slice(0, 300), displayText: String(q.display || q.label).slice(0, 300) } })) };
+  return m;
+}
 async function reply(token, text) {
   const r = await fetch("https://api.line.me/v2/bot/message/reply", { method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOKEN },
-    body: JSON.stringify({ replyToken: token, messages: [{ type: "text", text: text.slice(0, 4900) }] }) });
+    body: JSON.stringify({ replyToken: token, messages: [lineMsg(text)] }) });
   if (!r.ok) console.error("reply failed", r.status, await r.text());
 }
 function api(req, res, t, act, url) {
@@ -831,7 +962,7 @@ function api(req, res, t, act, url) {
         if (b.op === "add") {
           const d = +b.d; if (!(d >= 1 && d <= dim(Y, M))) return send(400, { error: "bad date" });
           if (!x.cats.some(c => c.id === b.cat)) return send(400, { error: "เลือกหมวดก่อน" });
-          const r = addExp(x, key(Y, M, d), b.cat, b.amt, str(b.note, 40)); if (r.err) return send(400, { error: r.err });
+          const r = addExp(x, key(Y, M, d), b.cat, b.amt, str(b.note, 40), Y === now.Y && M === now.M && d === now.D ? now.H * 60 + now.I : undefined); if (r.err) return send(400, { error: r.err });
         } else if (b.op === "del") {
           const k = key(Y, M, +b.d), l = (x.items[k] || []).filter(i => i.i !== b.id); if (l.length) x.items[k] = l; else delete x.items[k];
         } else if (b.op === "catadd") {
@@ -854,6 +985,8 @@ function api(req, res, t, act, url) {
         else if (b.op === "budget") x.budget = Math.min(1e8, Math.max(0, r2(+b.amt || 0)));
         else if (b.op === "incadd") { const r = addInc(x, Y, M, b.amt, str(b.note, 40)); if (r.err) return send(400, { error: r.err }); }
         else if (b.op === "incdel") delInc(x, Y, M, String(b.id));
+        else if (b.op === "meal") { const r = setMeal(x, b); if (r.err) return send(400, { error: r.err }); }
+        else if (b.op === "link") x.link = b.on !== false && b.on !== 0 && b.on !== "0";
         else if (/^s(add|upd|st|del|bought|adj)$/.test(b.op)) { const r = stockOp(u, b, new Date()); if (r.err) return send(400, { error: r.err }); }
         else return send(400, { error: "bad op" });
         save(); return send(200, expData(u, Y, M));
@@ -896,6 +1029,9 @@ if (require.main === module) {
           if (ev.source.type !== "user" && !/^(ตารางทีม|ทีมวันนี้|ทีม\s+\d{1,2}(\/\d{1,2})?)$/.test(text)) return; // ในกลุ่มตอบเฉพาะคำสั่งดูตารางทีม (ไม่เปิดเผยรายได้)
           const u = user(id); if (!u.name && ev.source.type === "user") { const n = await profileName(id); if (n) { u.name = n.slice(0, 20); save(); } }
           await reply(ev.replyToken, handle(id, ev.message.text, new Date(), base)); flush();
+        })().catch(console.error);
+        if (ev.type === "postback" && ev.postback && ev.postback.data && ev.source.type === "user" && ev.source.userId) (async () => { // ปุ่มบนการ์ด (✏️ ✕ และตัวเลือกด่วน)
+          await reply(ev.replyToken, handle(ev.source.userId, ev.postback.data, new Date(), base)); flush();
         })().catch(console.error);
         if (ev.type === "follow") reply(ev.replyToken, "สวัสดีครับ ผมช่วยลงเวรและคำนวณรายได้ให้\n\n" + HELP).catch(console.error);
       }); } catch (e) { console.error(e); }

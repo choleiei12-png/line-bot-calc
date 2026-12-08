@@ -203,6 +203,45 @@ function expCard(u, k, x, o = {}) {
       { type: "text", text: "🧾", size: "4xl", flex: 0, gravity: "center" }] },
     body: { type: "box", layout: "vertical", spacing: "md", paddingAll: "18px", contents: body } } };
 }
+// การ์ด "จดสำเร็จ" ของปฏิทินเวร — หน้าตาเดียวกับ expCard (ปุ่ม ✏️ แก้ไข / ✕ ลบ ส่งกลับเป็น postback)
+function shiftCard(u, Y, M, ds, o = {}) {
+  const c = calc(u, Y, M), tag = `${MN[M]} ${Y + 543}`, SHOW = 12;
+  const btn = (ic, bg, fg, label, data, shown) => ({ type: "box", layout: "vertical", flex: 0, width: "34px", height: "34px", backgroundColor: bg, cornerRadius: "md", justifyContent: "center",
+    action: { type: "postback", label, data, displayText: shown.slice(0, 300) }, contents: [{ type: "text", text: ic, size: "sm", align: "center", color: fg }] });
+  const body = [
+    { type: "box", layout: "horizontal", spacing: "sm", alignItems: "center", contents: [
+      { type: "box", layout: "vertical", flex: 0, backgroundColor: PINK, cornerRadius: "lg", paddingTop: "2px", paddingBottom: "2px", paddingStart: "10px", paddingEnd: "10px", contents: [{ type: "text", text: "ลงเวร", size: "xs", weight: "bold", color: "#ffffff" }] },
+      { type: "text", text: `- ${ds.length} วัน`, size: "md", weight: "bold", flex: 1, wrap: true, color: "#1F2A44" }] },
+    { type: "text", text: tag, size: "xs", color: "#6B7280" }];
+  ds.slice(0, SHOW).forEach(d => {
+    const k = key(Y, M, d), a = ofMember(u, k), off = a.length > 0 && a.every(t => t.kind === "x");
+    const pay = a.reduce((s, t) => s + (t.kind === "x" ? 0 : t.rate), 0), nm = a.map(alias).join("+") || "-", dl = `${d} ${MN[M]}`;
+    body.push({ type: "box", layout: "horizontal", spacing: "sm", alignItems: "center", margin: "sm", contents: [
+      { type: "box", layout: "vertical", flex: 1, contents: [
+        { type: "text", text: nm, size: "lg", wrap: true, color: "#1F2A44" },
+        { type: "text", text: dl + (a.some(t => t.kind === "o") ? " · OT" : ""), size: "xs", color: "#6B7280" }] },
+      { type: "text", text: off ? "หยุด" : "฿" + fmt(pay), size: "lg", weight: "bold", color: off ? "#6B7280" : PINK, flex: 0 },
+      btn("✏️", "#EEF1F5", "#1F2A44", "แก้ไข", `แก้เวรวัน ${k}`, `แก้เวร ${dl}`),
+      btn("✕", "#FDE8EA", "#E5484D", "ลบ", `ลบเวรวัน ${k}`, `ลบเวร ${dl}`)] });
+  });
+  if (ds.length > SHOW) body.push({ type: "text", text: `…และอีก ${ds.length - SHOW} วัน (พิมพ์ ตาราง เพื่อดูทั้งหมด)`, size: "xs", color: "#6B7280", margin: "sm" });
+  body.push(
+    { type: "separator", margin: "md", color: "#1F2A44" },
+    { type: "box", layout: "horizontal", margin: "md", contents: [
+      { type: "text", text: "รายได้เดือนนี้", weight: "bold", size: "lg", flex: 1, gravity: "center", wrap: true, color: "#1F2A44" },
+      { type: "box", layout: "vertical", flex: 0, contents: [
+        { type: "text", text: "฿" + fmt(c.total), size: "lg", weight: "bold", color: PINK, align: "end" },
+        { type: "box", layout: "vertical", height: "4px", margin: "xs", backgroundColor: PINK, cornerRadius: "md", contents: [{ type: "filler" }] }] }] },
+    { type: "text", text: `รอบรวม: รายเดือน (${tag})`, size: "xs", color: "#6B7280", align: "end", margin: "md" });
+  const title = o.title || "จดสำเร็จ ✅";
+  return { alt: `${title.replace(" ✅", "")}: ${ds.length} วัน (${tag}) รายได้เดือนนี้ ฿${fmt(c.total)}`, flex: { type: "bubble", size: "mega",
+    header: { type: "box", layout: "horizontal", backgroundColor: "#FBF3E1", paddingAll: "18px", alignItems: "center", contents: [
+      { type: "box", layout: "vertical", flex: 1, contents: [
+        { type: "text", text: title, weight: "bold", size: "xl", color: "#1F2A44" },
+        { type: "text", text: "อย่าลืมตรวจเวรที่จดด้วยนะ", size: "xs", color: "#4A4F5C", wrap: true, margin: "md" }] },
+      { type: "text", text: "🗓", size: "4xl", flex: 0, gravity: "center" }] },
+    body: { type: "box", layout: "vertical", spacing: "md", paddingAll: "18px", contents: body } } };
+}
 function expMonth(e, Y, M) {
   const by = {}, days = {}, menus = {}, zero = []; let total = 0, n = 0;
   for (let d = 1; d <= dim(Y, M); d++) {
@@ -1024,6 +1063,26 @@ function handleCore(id, text, now = new Date(), base = "") {
   if ((m = t.match(/^ชื่อ\s+(.+)$/))) { const r = rename(u, id, m[1]); return r.err || r.ok; }
   const xr = expCmd(u, text, now, id); if (xr) return xr;
   const g = teamCmd(u, id, t, now); if (g) return g;
+  // ----- ปุ่ม ✏️ แก้ไข / ✕ ลบ บนการ์ดเวร -----
+  const DK = "(\\d{4}-\\d{2}-\\d{2})";
+  if ((m = t.match(new RegExp(`^แก้เวรวัน\\s+${DK}$`)))) {
+    const k = m[1], [, mo, dd] = k.split("-").map(Number), cur = ofMember(u, k);
+    return { text: `✏️ แก้เวรวันที่ ${dd} ${MN[mo - 1]}\nตอนนี้: ${cur.length ? cur.map(alias).join("+") : "ไม่มีเวร"}\n\n• แตะปุ่มด้านล่างเพื่อเปลี่ยนเป็นเวรอื่น\n• หรือพิมพ์เอง เช่น ${dd} เช้า บ่าย (ลงหลายเวรในวันเดียว)`,
+      quick: u.types.slice(0, 11).map(x => ({ label: alias(x).slice(0, 20), data: `ตั้งเวรวัน ${k} ${x.id}`, display: `เปลี่ยนเป็น ${x.name}` })).concat([{ label: "🗑 ลบเวรวันนี้", data: `ลบเวรวัน ${k}`, display: "ลบเวรวันนี้" }]) };
+  }
+  if ((m = t.match(new RegExp(`^ตั้งเวรวัน\\s+${DK}\\s+(\\S+)$`)))) {
+    const x = u.types.find(y => y.id === m[2]); if (!x) return "ไม่พบเวรนี้แล้ว";
+    const [yy, mo, dd] = m[1].split("-").map(Number); u.days[m[1]] = [x.id]; save();
+    return shiftCard(u, yy, mo - 1, [dd], { title: "แก้ไขสำเร็จ ✅" });
+  }
+  if ((m = t.match(new RegExp(`^ลบเวรวัน\\s+${DK}$`)))) {
+    const k = m[1], [, mo, dd] = k.split("-").map(Number); if (!ofMember(u, k).length) return "วันนี้ไม่มีเวรแล้ว (อาจถูกลบไปแล้ว)";
+    return { text: `ล้างเวรวันที่ ${dd} ${MN[mo - 1]} ใช่ไหม?\n${label(u, k) || "OFF"}`, quick: [{ label: "🗑 ลบเลย", data: `ยืนยันลบเวรวัน ${k}`, display: "ลบเลย" }, { label: "ไม่ลบ", data: "ยกเลิกลบ", display: "ไม่ลบ" }] };
+  }
+  if ((m = t.match(new RegExp(`^ยืนยันลบเวรวัน\\s+${DK}$`)))) {
+    const [yy, mo, dd] = m[1].split("-").map(Number); delete u.days[m[1]]; save();
+    return `ล้างเวรวันที่ ${dd} ${MN[mo - 1]} แล้ว ✅\nรายได้เดือนนี้ ${fmt(calc(u, yy, mo - 1).total)} บาท`;
+  }
   const r = parseDays(u, text, Y, M), ds = Object.keys(r);
   if (!ds.length) { // พิมพ์ "ชื่อรายการ ราคา" เช่น กินกาแฟ 80 = จดค่าใช้จ่าย (เลือกมื้อตามเวลาให้)
     const bm = t.match(/^([^\d\s][^\d\n]{0,38}?)\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:บาท|฿)?$/);
@@ -1031,7 +1090,7 @@ function handleCore(id, text, now = new Date(), base = "") {
     return UNK;
   }
   ds.forEach(d => { u.days[key(Y, M, d)] = r[d]; }); save();
-  return `บันทึก ${ds.length} วัน แล้ว\nรายได้เดือนนี้ ${fmt(calc(u, Y, M).total)} บาท`;
+  return shiftCard(u, Y, M, ds.map(Number).sort((a, b) => a - b));
 }
 
 function lineMsg(out) { // out = ข้อความล้วน | { flex, alt, quick? } | { text, quick? }

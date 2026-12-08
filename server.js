@@ -738,6 +738,9 @@ async function push(to, text) {
     if (!r.ok) console.error("push failed", r.status, await r.text());
   } catch (e) { console.error("push error", e.message); }
 }
+// ===== แจ้งปัญหา / สอบถาม: ลิงก์ Google Form (เปลี่ยนได้ด้วย env SUPPORT_URL) =====
+const SUPPORT_URL = process.env.SUPPORT_URL || "https://docs.google.com/forms/d/e/1FAIpQLSeweIL1OlCuY5aFd58g_T8wbsTKoO_c1YocQQyHaEoe1uesQw/viewform?usp=header";
+const SUPPORT_MSG = `📝 แจ้งปัญหา / สอบถามเพิ่มเติม\nกรอกแบบฟอร์มได้ที่ลิงก์นี้ ผู้ดูแลจะติดต่อกลับครับ\n${SUPPORT_URL}`;
 const HELP = `วิธีใช้
 • ลงเวร: พิมพ์ 16 เช้า / 17 บ่าย ดึก / 18 OT เช้า / 19 OFF (หลายบรรทัดได้)
 • สรุป  หรือ  สรุป 9 — บอทจะถามว่าจะสรุป เวร หรือ ค่าใช้จ่าย (พิมพ์ สรุปเวร / สรุปจ่าย เพื่อข้ามคำถาม)
@@ -782,7 +785,11 @@ const HELP = `วิธีใช้
 • ทีมวันนี้  หรือ  ทีม 20 — ใครเข้าเวรอะไร
 • แลกเวร 20 กับ ฝน 25 — ขอสลับเวรกัน
 • ฝากเวร 20 ให้ ฝน — ยกเวรให้
-• คำขอ / รับ 3 / ปฏิเสธ 3 / ยกเลิกคำขอ 3`;
+• คำขอ / รับ 3 / ปฏิเสธ 3 / ยกเลิกคำขอ 3
+
+แจ้งปัญหา / สอบถามเพิ่มเติม
+• กดปุ่มด้านล่าง หรือพิมพ์ แจ้งปัญหา / สอบถาม
+• หรือกรอกแบบฟอร์ม: ${SUPPORT_URL}`;
 
 // ===== รายงานรายวัน: รายการ "- ชื่อ จำนวน บาท" + (รายละเอียด) + รวมยอด =====
 const shortHead = k => { const [y, mo, d] = k.split("-"); return `${+d} ${MN[+mo - 1]} ${String((+y + 543) % 100).padStart(2, "0")}`; };
@@ -864,6 +871,7 @@ function handle(id, text, now = new Date(), base = "") {
   const u = user(id), t = text.trim(), adm = isAdmin(id);
   if (adm) { const r = adminCmd(t, now); if (r) return r; }
   if (t === "ไอดีของฉัน") return `LINE userId ของคุณ:\n${id}`;
+  if (/^(แจ้งปัญหา|สอบถาม|ติดต่อ(ผู้ดูแล)?)$/.test(t)) return SUPPORT_MSG;
   if (/^(สถานะ|สถานะสมาชิก|รหัสสมาชิก|ชำระเงิน|ต่ออายุ(\s+.*)?)$/.test(t)) return statusText(u, now);
   const st = subState(u, now);
   if (st.state === "expired" && !adm) return lockMsg(u, now);
@@ -882,7 +890,7 @@ function handle(id, text, now = new Date(), base = "") {
 }
 function handleCore(id, text, now = new Date(), base = "") {
   const u = user(id), t = text.trim(), { Y, M } = bkk(now); let m;
-  if (/^(ช่วยเหลือ|help|เมนู)$/i.test(t)) return HELP;
+  if (/^(ช่วยเหลือ|help|เมนู)$/i.test(t)) return { text: HELP, quick: [{ label: "📝 แจ้งปัญหา/สอบถาม", uri: SUPPORT_URL }] };
   const ak = asking.get(id);
   if (ak) {
     asking.delete(id);
@@ -947,7 +955,7 @@ function handleCore(id, text, now = new Date(), base = "") {
 function lineMsg(out) { // out = ข้อความล้วน | { flex, alt, quick? } | { text, quick? }
   if (typeof out === "string") return { type: "text", text: out.slice(0, 4900) };
   const m = out.flex ? { type: "flex", altText: String(out.alt || "การ์ดจากบอท").slice(0, 400), contents: out.flex } : { type: "text", text: String(out.text || "").slice(0, 4900) };
-  if (out.quick && out.quick.length) m.quickReply = { items: out.quick.slice(0, 13).map(q => ({ type: "action", action: { type: "postback", label: String(q.label).slice(0, 20), data: String(q.data).slice(0, 300), displayText: String(q.display || q.label).slice(0, 300) } })) };
+  if (out.quick && out.quick.length) m.quickReply = { items: out.quick.slice(0, 13).map(q => ({ type: "action", action: q.uri ? { type: "uri", label: String(q.label).slice(0, 20), uri: q.uri } : { type: "postback", label: String(q.label).slice(0, 20), data: String(q.data).slice(0, 300), displayText: String(q.display || q.label).slice(0, 300) } })) };
   return m;
 }
 async function reply(token, text) {
@@ -1104,7 +1112,7 @@ if (require.main === module) {
           await reply(ev.replyToken, handle(ev.source.userId, ev.postback.data, new Date(), base)); flush();
         })().catch(console.error);
         if (ev.type === "follow") { const fu = ev.source.userId ? user(ev.source.userId) : null, fs_ = fu && fu.sub && subState(fu, new Date()).state === "trial" ? subState(fu, new Date()) : null; if (fu && fs_) { fu.sub.welcomed = true; save(); }
-          reply(ev.replyToken, "สวัสดีครับ ผมช่วยลงเวรและคำนวณรายได้ให้" + (fs_ ? `\n\n🎁 ทดลองใช้ฟรี ${TRIAL_DAYS} วัน ใช้งานได้ถึง ${dstr(fs_.until)}` : "") + "\n\n" + HELP).catch(console.error); }
+          reply(ev.replyToken, fs_ ? { text: `🎁 ทดลองใช้ฟรี ${TRIAL_DAYS} วัน ใช้งานได้ถึง ${dstr(fs_.until)}`, extra: HELP } : HELP).catch(console.error); } // ข้อความที่ 1 = แจ้งทดลองใช้ฟรี · ข้อความที่ 2 = คู่มือการใช้งาน
       }); } catch (e) { console.error(e); }
     });
   }).listen(PORT, () => console.log("listening on " + PORT))).catch(e => { console.error("โหลดข้อมูลจาก Supabase ไม่ได้ ตรวจ SUPABASE_URL / SUPABASE_KEY และตาราง bot_data |", e.message, e.cause ? "| " + (e.cause.message || e.cause) : ""); process.exit(1); });

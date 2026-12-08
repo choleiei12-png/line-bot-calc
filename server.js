@@ -30,7 +30,11 @@ const save = () => {
       .catch(e => { console.error("บันทึกไม่สำเร็จ จะลองใหม่ครั้งหน้า", e.message); delete snap[id]; });
   });
 };
-const user = id => DB[id] || (DB[id] = { types: T0(), other: [], days: {} });
+// ===== ทดลองใช้ฟรี: ผู้ใช้ใหม่ได้ TRIAL_DAYS วัน (ผู้ใช้เดิมที่ไม่มี sub = ใช้ได้ไม่จำกัด) · ต่ออายุโดยผู้ดูแล =====
+const TRIAL_DAYS = +process.env.TRIAL_DAYS || 30, ADMIN_IDS = (process.env.ADMIN_IDS || "").split(",").map(s => s.trim()).filter(Boolean);
+const PAY_TEXT = process.env.PAY_TEXT || "วิธีต่ออายุ: โอนค่าบริการ แล้วส่งสลิปพร้อมรหัสสมาชิกให้ผู้ดูแล เมื่อตรวจสอบแล้วจะต่ออายุให้";
+const genCode = () => { for (;;) { let c = ""; for (let i = 0; i < 6; i++) c += "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[crypto.randomInt(32)]; if (!Object.values(DB).some(x => x.code === c)) return c; } };
+const user = id => DB[id] || (DB[id] = { types: T0(), other: [], days: {}, code: genCode(), sub: { start: Date.now(), until: Date.now() + TRIAL_DAYS * 864e5, plan: "trial", warn: 99, welcomed: false } });
 const tok = u => u.token || (u.token = crypto.randomBytes(16).toString("hex"));
 const byTok = t => Object.values(DB).find(u => u.token && u.token === t);
 const COL = { m: "#19d3c5", a: "#f6c915", n: "#1f3b73", om: "#6b8cc0", oa: "#6b8cc0", on: "#6b8cc0", x: "#b9dfe0" };
@@ -766,6 +770,7 @@ const HELP = `วิธีใช้
 • กินกาแฟ 80 — พิมพ์ "ชื่อรายการ ราคา" ได้เลย (ไม่ต้องพิมพ์ จ่าย) ได้การ์ดจดสำเร็จ มีปุ่ม ✏️ แก้ไข / ✕ ลบ
 • ไม่ใส่ประเภท = เลือกมื้อตามเวลา: เช้า 06:00–11:59 · กลางวัน 12:00–15:59 · เย็น 16:00–19:00 · หลังจากนั้นมื้อดึก (พิมพ์ประเภทเองก็ได้)
 • เวลามื้อ — ดู/แก้ช่วงเวลา (ตั้งเวลามื้อ เช้า 05:30 · มื้ออัตโนมัติ ปิด · รีเซ็ตเวลามื้อ)
+• สถานะ — ดูวันหมดอายุ/รหัสสมาชิก · ต่ออายุ — วิธีต่ออายุ
 • เชื่อมปฏิทิน / แยกปฏิทิน — เลือกให้ปฏิทินเวรกับค่าใช้จ่ายรวมยอดกัน หรือแยกกัน
 • รายรับ 500 โบนัส — เพิ่มรายรับเข้ายอดเงินเดือนนี้ (ใช้ตอนยอดติดลบแล้วได้เงินเพิ่มมา) · รายรับ = ดูรายการ · ลบรายรับ 2 · ยอดเงิน / ยอดเงิน 9 = ดูยอดคงเหลือ
 
@@ -811,7 +816,71 @@ function monthSummary(u, Y, M) {
   const e = ex(u), m = expMonth(e, Y, M);
   return shiftSummary(u, Y, M) + (m.n ? "\n\nค่าใช้จ่ายแยกประเภท\n" + expBreakdown(e, m.by, m.menus) : "");
 }
+const dstr = ms => { const b = bkk(new Date(ms)); return `${b.D} ${MN[b.M]} ${b.Y + 543}`; };
+const isAdmin = id => ADMIN_IDS.includes(id);
+const isAdminUser = u => { const k = Object.keys(DB).find(k => DB[k] === u); return !!k && isAdmin(k); };
+const memberCode = u => u.code || (u.code = genCode());
+function subState(u, now) {
+  const s = u.sub; if (!s) return { state: "legacy" };
+  const t = now.getTime(); if (t < s.until) return { state: s.plan === "paid" ? "paid" : "trial", days: Math.ceil((s.until - t) / 864e5), until: s.until };
+  return { state: "expired", until: s.until };
+}
+function statusText(u, now) {
+  const st = subState(u, now), c = memberCode(u);
+  const head = st.state === "legacy" ? "สถานะ: ใช้งานได้ไม่จำกัดเวลา" : st.state === "trial" ? `สถานะ: ทดลองใช้ฟรี · เหลือ ${st.days} วัน (ถึง ${dstr(st.until)})`
+    : st.state === "paid" ? `สถานะ: สมาชิก · เหลือ ${st.days} วัน (ถึง ${dstr(st.until)})` : `สถานะ: หมดอายุแล้ว (เมื่อ ${dstr(st.until)})`;
+  return `${head}\nรหัสสมาชิก: ${c}` + (st.state === "legacy" ? "" : `\n\n${PAY_TEXT}`);
+}
+const lockMsg = (u, now) => `⏰ ${u.sub && u.sub.plan === "paid" ? "สิทธิ์ใช้งานหมดอายุแล้ว" : "หมดช่วงทดลองใช้ฟรีแล้ว"} (หมดเมื่อ ${dstr(subState(u, now).until)})\nข้อมูลของคุณยังอยู่ครบ และจะกลับมาใช้ได้ทันทีเมื่อต่ออายุ\n\n${PAY_TEXT}\n\nรหัสสมาชิกของคุณ: ${memberCode(u)}\nพิมพ์ สถานะ เพื่อดูสถานะ`;
+function adminCmd(t, now) {
+  let m; const byCode = c => Object.entries(DB).find(([, v]) => v.code === c.toUpperCase());
+  const nm = x => x.name || "(ไม่มีชื่อ)", line = x => { const s = subState(x, now); return `${memberCode(x)} ${nm(x)} · ${s.state === "expired" ? "หมดเมื่อ " + dstr(s.until) : s.state === "legacy" ? "ผู้ใช้เดิม" : "เหลือ " + s.days + " วัน"}`; };
+  if ((m = t.match(/^ต่ออายุ\s+([A-Za-z0-9]{6})\s+(\d{1,4})$/))) {
+    const f = byCode(m[1]); if (!f) return `ไม่พบรหัสสมาชิก ${m[1].toUpperCase()}`;
+    const [uid, x] = f, days = +m[2]; if (!(days >= 1 && days <= 3650)) return "จำนวนวันต้องอยู่ระหว่าง 1–3650";
+    if (!x.sub) return `${nm(x)} เป็นผู้ใช้เดิม ใช้งานได้ไม่จำกัดอยู่แล้ว ไม่ต้องต่ออายุ`;
+    const base = x.sub.until > now.getTime() ? x.sub.until : now.getTime();
+    x.sub = { start: x.sub.start, until: base + days * 864e5, plan: "paid", warn: 99, welcomed: true }; save();
+    outbox.push({ to: uid, text: `✅ ต่ออายุให้แล้ว +${days} วัน ใช้งานได้ถึง ${dstr(x.sub.until)}\nขอบคุณที่ใช้บริการครับ` });
+    return `ต่ออายุ ${nm(x)} (${m[1].toUpperCase()}) +${days} วัน ✅\nใช้งานได้ถึง ${dstr(x.sub.until)}`;
+  }
+  if ((m = t.match(/^ยกเลิกสิทธิ์\s+([A-Za-z0-9]{6})$/))) {
+    const f = byCode(m[1]); if (!f) return `ไม่พบรหัสสมาชิก ${m[1].toUpperCase()}`; if (!f[1].sub) return "เป็นผู้ใช้เดิม (ไม่จำกัด) ยกเลิกด้วยคำสั่งนี้ไม่ได้";
+    f[1].sub.until = now.getTime() - 1; save(); return `ยกเลิกสิทธิ์ ${nm(f[1])} (${m[1].toUpperCase()}) แล้ว`;
+  }
+  if ((m = t.match(/^สมาชิก\s+([A-Za-z0-9]{6})$/))) {
+    const f = byCode(m[1]); if (!f) return `ไม่พบรหัสสมาชิก ${m[1].toUpperCase()}`; const x = f[1], s = subState(x, now);
+    return `${nm(x)} (${m[1].toUpperCase()})\n` + (s.state === "legacy" ? "ผู้ใช้เดิม ใช้งานได้ไม่จำกัด" : `แพ็กเกจ: ${x.sub.plan === "paid" ? "สมาชิก" : "ทดลอง"}\nเริ่ม ${dstr(x.sub.start)}\nหมด ${dstr(s.until)} (${s.state === "expired" ? "หมดอายุแล้ว" : "เหลือ " + s.days + " วัน"})`);
+  }
+  if (t === "ดูสมาชิก") {
+    const all = Object.values(DB), c = { trial: 0, paid: 0, expired: 0, legacy: 0 }; all.forEach(x => c[subState(x, now).state]++);
+    const soon = all.filter(x => { const s = subState(x, now); return (s.state === "trial" || s.state === "paid") && s.days <= 7; }), exp = all.filter(x => subState(x, now).state === "expired");
+    return `👥 สมาชิก ${all.length} คน\nทดลอง ${c.trial} · สมาชิก ${c.paid} · หมดอายุ ${c.expired} · ผู้ใช้เดิม ${c.legacy}`
+      + (soon.length ? `\n\n⏳ ใกล้หมด (≤7 วัน)\n` + soon.slice(0, 10).map(line).join("\n") : "") + (exp.length ? `\n\n⛔ หมดอายุแล้ว\n` + exp.slice(0, 10).map(line).join("\n") : "") + `\n\nต่ออายุ: ต่ออายุ รหัส 30`;
+  }
+  return null;
+}
 function handle(id, text, now = new Date(), base = "") {
+  const u = user(id), t = text.trim(), adm = isAdmin(id);
+  if (adm) { const r = adminCmd(t, now); if (r) return r; }
+  if (t === "ไอดีของฉัน") return `LINE userId ของคุณ:\n${id}`;
+  if (/^(สถานะ|สถานะสมาชิก|รหัสสมาชิก|ชำระเงิน|ต่ออายุ(\s+.*)?)$/.test(t)) return statusText(u, now);
+  const st = subState(u, now);
+  if (st.state === "expired" && !adm) return lockMsg(u, now);
+  const out = handleCore(id, text, now, base), extra = [];
+  if (u.sub) {
+    if (!u.sub.welcomed) { u.sub.welcomed = true; save(); if (st.state === "trial") extra.push(`🎁 ทดลองใช้ฟรี ${TRIAL_DAYS} วัน ใช้งานได้ถึง ${dstr(st.until)}\nพิมพ์ สถานะ เพื่อดูวันที่เหลือ`); }
+    else if ((st.state === "trial" || st.state === "paid") && st.days <= 7) {
+      const th = st.days <= 1 ? 1 : st.days <= 3 ? 3 : 7;
+      if (u.sub.warn > th) { u.sub.warn = th; save(); extra.push(`⏳ ${st.state === "trial" ? "ช่วงทดลองใช้ฟรี" : "สิทธิ์ใช้งาน"}จะหมดในอีก ${st.days} วัน (${dstr(st.until)})\nพิมพ์ ต่ออายุ เพื่อดูวิธีต่ออายุ`); }
+    }
+  }
+  if (!extra.length) return out;
+  const ex = extra.join("\n\n");
+  if (typeof out === "string") return { text: out, extra: ex };
+  out.extra = ex; return out;
+}
+function handleCore(id, text, now = new Date(), base = "") {
   const u = user(id), t = text.trim(), { Y, M } = bkk(now); let m;
   if (/^(ช่วยเหลือ|help|เมนู)$/i.test(t)) return HELP;
   const ak = asking.get(id);
@@ -884,12 +953,13 @@ function lineMsg(out) { // out = ข้อความล้วน | { flex, alt
 async function reply(token, text) {
   const r = await fetch("https://api.line.me/v2/bot/message/reply", { method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOKEN },
-    body: JSON.stringify({ replyToken: token, messages: [lineMsg(text)] }) });
+    body: JSON.stringify({ replyToken: token, messages: [lineMsg(text)].concat(text && text.extra ? [{ type: "text", text: String(text.extra).slice(0, 4900) }] : []) }) });
   if (!r.ok) console.error("reply failed", r.status, await r.text());
 }
 function api(req, res, t, act, url) {
   const u = byTok(t), send = (c, o) => { res.writeHead(c, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(o)); };
   if (!u) return send(404, { error: "not found" });
+  { const st = subState(u, new Date()); if (st.state === "expired" && !isAdminUser(u)) return send(402, { error: "หมดอายุการใช้งาน", expired: true, until: st.until, untilText: dstr(st.until), code: memberCode(u), pay: PAY_TEXT }); }
   const now = bkk(new Date());
   if (act === "month" && req.method === "GET") {
     const q = url.searchParams, Y = q.has("y") ? +q.get("y") : now.Y, M = q.has("m") ? +q.get("m") : now.M;
@@ -1033,7 +1103,8 @@ if (require.main === module) {
         if (ev.type === "postback" && ev.postback && ev.postback.data && ev.source.type === "user" && ev.source.userId) (async () => { // ปุ่มบนการ์ด (✏️ ✕ และตัวเลือกด่วน)
           await reply(ev.replyToken, handle(ev.source.userId, ev.postback.data, new Date(), base)); flush();
         })().catch(console.error);
-        if (ev.type === "follow") reply(ev.replyToken, "สวัสดีครับ ผมช่วยลงเวรและคำนวณรายได้ให้\n\n" + HELP).catch(console.error);
+        if (ev.type === "follow") { const fu = ev.source.userId ? user(ev.source.userId) : null, fs_ = fu && fu.sub && subState(fu, new Date()).state === "trial" ? subState(fu, new Date()) : null; if (fu && fs_) { fu.sub.welcomed = true; save(); }
+          reply(ev.replyToken, "สวัสดีครับ ผมช่วยลงเวรและคำนวณรายได้ให้" + (fs_ ? `\n\n🎁 ทดลองใช้ฟรี ${TRIAL_DAYS} วัน ใช้งานได้ถึง ${dstr(fs_.until)}` : "") + "\n\n" + HELP).catch(console.error); }
       }); } catch (e) { console.error(e); }
     });
   }).listen(PORT, () => console.log("listening on " + PORT))).catch(e => { console.error("โหลดข้อมูลจาก Supabase ไม่ได้ ตรวจ SUPABASE_URL / SUPABASE_KEY และตาราง bot_data |", e.message, e.cause ? "| " + (e.cause.message || e.cause) : ""); process.exit(1); });

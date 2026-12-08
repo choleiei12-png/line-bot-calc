@@ -295,6 +295,15 @@ main section{animation:fadeUp .3s ease both}
  <p class="lbl" id="emsg" style="color:#d33;margin:8px 0 0"></p>
  <button class="primary" id="edone" style="margin-top:12px">เสร็จ</button></div></div>
 <script>
+(function(){ // หมดอายุ/หมดช่วงทดลอง: API ตอบ 402 → ขึ้นหน้าล็อกทับ (ข้อมูลยังอยู่ครบ)
+  const _f=window.fetch.bind(window);
+  window.fetch=async(...a)=>{const r=await _f(...a);if(r.status===402){r.clone().json().then(showLock).catch(()=>showLock({}))}return r};
+  const esc=s=>String(s==null?"":s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  function showLock(j){if(document.getElementById("lockov"))return;const d=document.createElement("div");d.id="lockov";
+    d.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.97);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;overflow:auto";
+    d.innerHTML=`<div style="max-width:360px"><div style="font-size:48px">⏰</div><h2 style="margin:8px 0">หมดช่วงทดลอง / หมดอายุการใช้งานแล้ว</h2><p style="opacity:.85;white-space:pre-line">${j.untilText?"สิทธิ์ใช้งานหมดเมื่อ "+esc(j.untilText)+"\n":""}ข้อมูลของคุณยังอยู่ครบ และจะกลับมาใช้ได้ทันทีเมื่อต่ออายุ</p>${j.code?`<p style="margin:14px 0 4px;opacity:.8">รหัสสมาชิกของคุณ</p><div style="font-size:26px;font-weight:700;letter-spacing:3px;background:rgba(255,255,255,.14);border-radius:12px;padding:8px">${esc(j.code)}</div>`:""}<p style="margin-top:14px;white-space:pre-line;font-size:14px;opacity:.9">${esc(j.pay||"")}</p><p style="margin-top:14px;font-size:13px;opacity:.7">พิมพ์ “ต่ออายุ” ในแชท LINE เพื่อดูวิธีต่ออายุ</p></div>`;
+    document.body.appendChild(d)}
+})();
 const MN=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const API="/api/"+location.pathname.split("/")[2],$=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString("th-TH"),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

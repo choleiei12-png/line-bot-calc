@@ -225,6 +225,7 @@ function shiftCard(u, Y, M, ds, o = {}) {
       btn("✕", "#FDE8EA", "#E5484D", "ลบ", `ลบเวรวัน ${k}`, `ลบเวร ${dl}`)] });
   });
   if (ds.length > SHOW) body.push({ type: "text", text: `…และอีก ${ds.length - SHOW} วัน (พิมพ์ ตาราง เพื่อดูทั้งหมด)`, size: "xs", color: "#6B7280", margin: "sm" });
+  if (o.warn) body.push({ type: "text", text: o.warn, size: "xs", color: "#B45309", wrap: true, margin: "sm" });
   body.push(
     { type: "separator", margin: "md", color: "#1F2A44" },
     { type: "box", layout: "horizontal", margin: "md", contents: [
@@ -539,19 +540,21 @@ function expAdd(u, text, now, bare) {
 // ===== จดจากรูปใบเสร็จ / สลิปโอนเงิน: ดึงรูปจาก LINE -> ให้ Claude (vision) อ่านรายการ -> จดเป็นค่าใช้จ่าย =====
 // เปิดใช้เมื่อตั้ง ANTHROPIC_API_KEY · รูปถูกส่งไปที่ Anthropic API เพื่ออ่านเท่านั้น ไม่ได้เก็บรูปไว้ในระบบ
 const lastBatch = new Map(), imgLog = new Map(); // uid -> { ids, t } ชุดที่เพิ่งจดจากรูป (ใช้ปุ่ม ลบทั้งใบ) · uid -> [เวลาที่ส่งรูป] (ไม่เก็บลงไฟล์)
-const RCPT_SYS = `You read Thai retail receipts and bank transfer slips. Reply with ONE JSON object only, no markdown.
-Schema: {"kind":"receipt"|"slip"|"other","date":"YYYY-MM-DD"|null,"direction":"out"|"in"|null,"merchant":string|null,"total":number|null,"items":[{"name":string,"amount":number,"category":string}]}
+const RCPT_SYS = `You read Thai images sent to a personal finance + shift-work bot: retail receipts, bank transfer slips, expense-calendar screenshots and shift-roster calendar screenshots. Reply with ONE JSON object only, no markdown.
+Schema: {"kind":"receipt"|"slip"|"expense_calendar"|"shift_calendar"|"other","date":"YYYY-MM-DD"|null,"direction":"out"|"in"|null,"merchant":string|null,"total":number|null,"items":[{"name":string,"amount":number,"category":string,"date":"YYYY-MM-DD"|null}],"year":number|null,"month":number|null,"days":[{"d":number,"codes":[string],"ot":[string]}]}
 Rules:
-- kind="other" with items=[] if the image is neither a receipt nor a transfer slip, or is unreadable.
+- kind="other" with items=[] and days=[] if the image is none of the four kinds or is unreadable.
 - Receipt: one item per purchased line. amount = what was actually paid for that line in THB (line total after item discounts). Never list VAT, subtotal, total, cash, change, points or discount lines as items. Fix obvious OCR typos in Thai product names and keep names short (max 40 chars). total = the grand total printed on the receipt.
 - Slip: exactly one item. name = "โอนให้ " + recipient name (append the memo if there is one). amount = amount transferred. total = same amount. direction = "out" if the sender paid, "in" if the user received money.
-- date: use the Gregorian year (Thai Buddhist years above 2400 minus 543); null if not visible.
+- expense_calendar: a month calendar/list of spending. One item per expense entry shown, each with its own "date". Skip daily/monthly totals. Skip income entries.
+- shift_calendar: a monthly shift roster (colored pills per day). Put the month shown as year (Gregorian) and month (1-12) and leave items=[]. Read ONLY days belonging to the displayed month (ignore greyed-out days of the previous/next month). For each day: d = day number, codes = the shift label(s) normalised to one of "D" (DAY/D/เช้า), "E" (EVE/E/บ่าย), "N" (NIG/N/ดึก), "OFF", "VAC". A combined label such as D/N, D/E or E/N becomes two codes, e.g. ["D","N"]. ot = small notes under a day that mean overtime: "โอทีเช้า" or "D" -> "D", "โอทีบ่าย" or "E" -> "E", "โอทีดึก" or "N" -> "N". Ignore any other free-text note (appointments etc.). Days with no label are omitted. Never guess a day you cannot read.
+- date: use the Gregorian year (Thai Buddhist years above 2400 minus 543); null if not visible. Calendar headers like "Dec, 2569" mean December 2026.
 - category: choose exactly one of the user's categories listed in the user message, whichever fits that item best (for meal categories use the time printed on the receipt if visible); "" if none fits.
-- Never invent items or amounts that are not visible. Skip lines you cannot read.`;
+- Never invent items, amounts or shifts that are not visible. Skip lines you cannot read.`;
 async function readReceipt(buf, mime, cats, todayStr) {
   const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(45000),
     headers: { "content-type": "application/json", "x-api-key": VISION_KEY, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({ model: VISION_MODEL, max_tokens: 2000, system: RCPT_SYS, messages: [{ role: "user", content: [
+    body: JSON.stringify({ model: VISION_MODEL, max_tokens: 4000, system: RCPT_SYS, messages: [{ role: "user", content: [
       { type: "image", source: { type: "base64", media_type: mime, data: buf.toString("base64") } },
       { type: "text", text: `Today is ${todayStr}.\nCategories: ${cats.join(" | ")}` }] }] }) });
   if (!r.ok) throw new Error("vision " + r.status + " " + (await r.text()).slice(0, 200));
@@ -574,7 +577,7 @@ function imgCard(u, k, got, o) { // การ์ดสรุปรายกา�
       { type: "text", text: "฿" + fmtx(x.a), size: "md", weight: "bold", color: PINK, flex: 0 },
       btn("✏️", "#EEF1F5", "#1F2A44", "แก้ไข", `แก้ไขรายการ ${x.i}`, `แก้ไข ${nm} ฿${fmtx(x.a)}`),
       btn("✕", "#FDE8EA", "#E5484D", "ลบ", `ลบรายการ ${x.i}`, `ลบ ${nm} ฿${fmtx(x.a)}`)] }); });
-  const body = [{ type: "text", text: `${o.kind === "slip" ? "สลิป" : "ใบเสร็จ"}${o.merchant ? " · " + o.merchant : ""} · ${dd} ${MN[mo - 1]} ${yy + 543}`, size: "xs", color: "#6B7280", wrap: true }].concat(rows);
+  const body = [{ type: "text", text: `${o.kind === "slip" ? "สลิป" : o.kind === "expense_calendar" ? "ปฏิทินค่าใช้จ่าย" : "ใบเสร็จ"}${o.merchant ? " · " + o.merchant : ""} · ${dd} ${MN[mo - 1]} ${yy + 543}`, size: "xs", color: "#6B7280", wrap: true }].concat(rows);
   if (got.length > shown.length) body.push({ type: "text", text: `…และอีก ${got.length - shown.length} รายการ (พิมพ์ รายการจ่าย เพื่อดูทั้งหมด)`, size: "xs", color: "#6B7280" });
   body.push({ type: "separator", margin: "md", color: "#1F2A44" }, { type: "box", layout: "horizontal", margin: "md", contents: [
     { type: "text", text: `รวม ${got.length} รายการ`, weight: "bold", size: "md", flex: 1, color: "#1F2A44" }, { type: "text", text: "฿" + fmtx(sum), weight: "bold", size: "lg", color: PINK, flex: 0 }] });
@@ -586,8 +589,34 @@ function imgCard(u, k, got, o) { // การ์ดสรุปรายกา�
     body: { type: "box", layout: "vertical", spacing: "md", paddingAll: "18px", contents: body } },
     quick: [{ label: "🗑 ลบทั้งหมดจากรูปนี้", data: "ลบชุดรูป", display: "ลบรายการจากรูปนี้ทั้งหมด" }] };
 }
+// อ่านรูปปฏิทินเวร: D/DAY=เช้า · E/EVE=บ่าย · N/NIG=ดึก · OFF · VAC · ป้าย OT เล็ก ๆ ใต้วัน
+function shiftFromImage(u, r, now) {
+  const T = bkk(now); let Y = +r.year, M = +r.month - 1;
+  if (!(Y >= 2000 && Y <= 2100 && M >= 0 && M <= 11)) { Y = T.Y; M = T.M; }
+  const byId = id => u.types.find(t => t.id === id), SH = { D: "m", DAY: "m", E: "a", EVE: "a", N: "n", NIG: "n", NIGHT: "n" }, OT = { D: "om", E: "oa", N: "on" };
+  const offT = () => u.types.find(t => t.kind === "x" && /^off$/i.test(t.short || t.name)) || u.types.find(t => t.kind === "x");
+  const vacT = () => { let t = u.types.find(t => t.kind === "x" && /^vac/i.test(t.short || t.name)); if (!t) { t = { id: "v", name: "VAC", short: "VAC", rate: 0, kind: "x" }; if (u.types.some(x => x.id === "v")) t.id = "v" + Date.now().toString(36); u.types.push(t); } return t; };
+  const out = {}; let otN = 0, otSkip = 0;
+  (Array.isArray(r.days) ? r.days : []).forEach(o => {
+    const d = +o.d; if (!(d >= 1 && d <= dim(Y, M))) return;
+    const codes = [...new Set((Array.isArray(o.codes) ? o.codes : []).flatMap(c => String(c).toUpperCase().split(/[^A-Z]+/)).filter(Boolean))];
+    const ots = [...new Set((Array.isArray(o.ot) ? o.ot : []).map(c => String(c).toUpperCase().trim()).filter(c => OT[c]))];
+    let ids;
+    if (codes.includes("VAC")) ids = [vacT().id]; else if (codes.includes("OFF") || codes.includes("OFFDAY")) { const t = offT(); ids = t ? [t.id] : []; }
+    else ids = [...new Set(codes.map(c => SH[c]).filter(id => id && byId(id)))];
+    if (!ids.length) return;
+    if (byId(ids[0]).kind === "x") { if (ots.length) otSkip++; }
+    else ots.forEach(c => { if (byId(OT[c])) { ids.push(OT[c]); otN++; } });
+    out[d] = ids;
+  });
+  const ds = Object.keys(out).map(Number).sort((a, b) => a - b); if (!ds.length) return null;
+  const over = ds.filter(d => (u.days[key(Y, M, d)] || []).length).length;
+  ds.forEach(d => { u.days[key(Y, M, d)] = out[d]; }); save();
+  const warn = [over ? `ทับเวรเดิม ${over} วัน` : "", otN ? `มี OT ${otN} รายการ (อ่านจากโน้ตใต้วัน) ถ้าไม่ใช่ OT กด ✏️ แก้ได้` : "", otSkip ? `โน้ต OT บนวันหยุด ${otSkip} วัน ไม่ได้จด` : ""].filter(Boolean).join(" · ");
+  return shiftCard(u, Y, M, ds, { title: `จดเวรจากรูป ${ds.length} วัน ✅`, warn });
+}
 async function imageEntry(id, msgId, now) {
-  const u = user(id); if (!VISION_KEY) return "ยังไม่เปิดใช้การอ่านรูปใบเสร็จ/สลิป\nจดด้วยข้อความได้เลย เช่น จ่าย กลางวัน 60 ข้าวมันไก่";
+  const u = user(id); if (!VISION_KEY) return "ยังไม่เปิดใช้การอ่านรูป (ใบเสร็จ/สลิป/ปฏิทินเวร)\nจดด้วยข้อความได้เลย เช่น จ่าย กลางวัน 60 ข้าวมันไก่";
   if (subState(u, now).state === "expired" && !isAdmin(id)) return lockMsg(u, now);
   const log = (imgLog.get(id) || []).filter(x => now.getTime() - x < 864e5);
   if (log.length >= IMG_LIMIT) return `วันนี้ส่งรูปให้อ่านครบ ${IMG_LIMIT} รูปแล้ว พรุ่งนี้ลองใหม่ หรือจดด้วยข้อความได้เลย`;
@@ -599,16 +628,17 @@ async function imageEntry(id, msgId, now) {
     if (!/^image\/(jpeg|png|gif|webp)$/.test(mime)) return "อ่านรูปนี้ไม่ได้ ลองส่งเป็นรูปภาพ JPG/PNG";
     if (buf.length > 4.5e6) return "รูปใหญ่เกินไป ลองส่งรูปที่เล็กลง (ไม่เกิน ~4 MB)";
     const e = ex(u), T = bkk(now), r = await readReceipt(buf, mime, e.cats.map(x => x.name), key(T.Y, T.M, T.D));
-    const items = (Array.isArray(r.items) ? r.items : []).map(i => ({ name: String(i.name || "").trim().slice(0, 40), amount: r2(+i.amount), cat: String(i.category || "") })).filter(i => i.amount > 0 && i.amount <= 1e6).slice(0, 40);
+    if (r.kind === "shift_calendar") return shiftFromImage(u, r, now) || "อ่านเวรจากรูปนี้ไม่ได้ ลองแคปหน้าปฏิทินให้เห็นทั้งเดือนชัด ๆ หรือพิมพ์เอง เช่น 16 เช้า";
+    const items = (Array.isArray(r.items) ? r.items : []).map(i => ({ name: String(i.name || "").trim().slice(0, 40), amount: r2(+i.amount), cat: String(i.category || ""), date: r.kind === "expense_calendar" ? i.date : null })).filter(i => i.amount > 0 && i.amount <= 1e6).slice(0, 40);
     const NOREAD = "อ่านรายการจากรูปนี้ไม่ได้ ลองถ่ายใหม่ให้เห็นตัวหนังสือชัด ๆ ไม่เอียง หรือจดด้วยข้อความ เช่น จ่าย กลางวัน 60 ข้าวมันไก่";
     if (r.kind === "other" || !items.length) return NOREAD;
     if (r.kind === "slip" && r.direction === "in") return `สลิปนี้เป็นเงินเข้า ฿${fmtx(items[0].amount)} (${items[0].name})\nไม่ได้จดเป็นค่าใช้จ่ายให้ · ถ้าเป็นรายรับ พิมพ์ รายรับ ${items[0].amount} ชื่อรายการ`;
     const day = receiptKey(r.date, T), tm = day === key(T.Y, T.M, T.D) ? T.H * 60 + T.I : undefined, other = e.cats.find(x => x.id === "o"), got = [];
-    items.forEach(i => { const cat = (i.cat && findCat(e, i.cat)) || other, a = addExp(e, day, cat ? cat.id : "", i.amount, i.name, tm); if (a.ok) got.push({ k: day, item: a.item }); });
+    items.forEach(i => { const dk = i.date ? receiptKey(i.date, T) : day, cat = (i.cat && findCat(e, i.cat)) || other, a = addExp(e, dk, cat ? cat.id : "", i.amount, i.name, dk === key(T.Y, T.M, T.D) ? tm : undefined); if (a.ok) got.push({ k: dk, item: a.item }); });
     save(); if (!got.length) return NOREAD;
     lastBatch.set(id, { ids: got.map(g => g.item.i), t: Date.now() });
     const sum = r2(got.reduce((a, g) => a + g.item.a, 0)), tot = +r.total, warn = tot > 0 && Math.abs(sum - tot) > 1 ? `⚠ ยอดรวมที่อ่านได้ ฿${fmtx(sum)} ไม่ตรงกับยอดในใบเสร็จ ฿${fmtx(tot)} ตรวจรายการอีกครั้งนะ` : "";
-    return imgCard(u, day, got, { kind: r.kind, merchant: r.merchant ? String(r.merchant).slice(0, 30) : "", warn });
+    return imgCard(u, got[got.length - 1].k, got, { kind: r.kind, merchant: r.merchant ? String(r.merchant).slice(0, 30) : "", warn });
   } catch (err) { console.error("image entry failed", err.message); return "อ่านรูปไม่สำเร็จ ลองส่งใหม่อีกครั้ง หรือจดด้วยข้อความ เช่น จ่าย กลางวัน 60 ข้าวมันไก่"; }
 }
 const editing = new Map(); // uid -> { id, t } รายการที่กำลังแก้ไข (ไม่เก็บลงไฟล์)
@@ -892,7 +922,7 @@ const HELP = `วิธีใช้
 • หมวด / เพิ่มหมวด ชานม / ลบหมวด ชานม
 • งบ 15000 — ตั้งงบต่อเดือน
 • กินกาแฟ 80 — พิมพ์ "ชื่อรายการ ราคา" ได้เลย (ไม่ต้องพิมพ์ จ่าย) ได้การ์ดจดสำเร็จ มีปุ่ม ✏️ แก้ไข / ✕ ลบ
-${VISION_KEY ? "• ส่งรูปใบเสร็จ หรือ สลิปโอนเงิน — บอทอ่านรายการแล้วจดค่าใช้จ่ายให้ (แก้/ลบด้วยปุ่ม ✏️ ✕ ได้)\n" : ""}• ไม่ใส่ประเภท = เลือกมื้อตามเวลา: เช้า 06:00–11:59 · กลางวัน 12:00–15:59 · เย็น 16:00–19:00 · หลังจากนั้นมื้อดึก (พิมพ์ประเภทเองก็ได้)
+${VISION_KEY ? "• ส่งรูปใบเสร็จ / สลิปโอนเงิน / ปฏิทินค่าใช้จ่าย — บอทอ่านแล้วจดค่าใช้จ่ายให้\n• ส่งรูปแคปปฏิทินเวร — บอทอ่านเวรทั้งเดือนให้ (D=เช้า E=บ่าย N=ดึก OFF VAC) แก้/ลบด้วยปุ่ม ✏️ ✕ ได้\n" : ""}• ไม่ใส่ประเภท = เลือกมื้อตามเวลา: เช้า 06:00–11:59 · กลางวัน 12:00–15:59 · เย็น 16:00–19:00 · หลังจากนั้นมื้อดึก (พิมพ์ประเภทเองก็ได้)
 • เวลามื้อ — ดู/แก้ช่วงเวลา (ตั้งเวลามื้อ เช้า 05:30 · มื้ออัตโนมัติ ปิด · รีเซ็ตเวลามื้อ)
 • สถานะ — ดูวันหมดอายุ/รหัสสมาชิก · ต่ออายุ — วิธีต่ออายุ
 • เชื่อมปฏิทิน / แยกปฏิทิน — เลือกให้ปฏิทินเวรกับค่าใช้จ่ายรวมยอดกัน หรือแยกกัน

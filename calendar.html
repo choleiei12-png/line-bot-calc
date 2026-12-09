@@ -268,17 +268,17 @@ main section{animation:fadeUp .3s ease both}
   <details class="card sdet"><summary>📝 ดูตัวอย่างสรุปที่จะส่ง</summary><pre id="sfprev" class="spre"></pre><button class="sm" id="sfcopy">📋 คัดลอก</button></details>
  </div>
  <div id="sback" class="hide">
-  <div class="card"><h3>🔧 หลังบ้าน: จัดการของใช้</h3><p class="lbl" style="margin:0 0 8px">กด − / + เพื่อลด/เพิ่มจำนวนชิ้นที่มีอยู่ หน้าบ้านจะเปลี่ยนสีให้เอง · ใช้ของไปก็กด − ซื้อมาเติมก็กด +</p><div id="ssum"></div>
+  <div class="card"><h3>🔧 หลังบ้าน: จัดการของใช้</h3><p class="lbl" style="margin:0 0 8px">กด − / + เพื่อลด/เพิ่มจำนวนที่มีอยู่ หน้าบ้านจะเปลี่ยนสีให้เอง · ใช้ของไปก็กด − ซื้อมาเติมก็กด +</p><div id="ssum"></div>
    <div class="tabs" id="stabs" style="margin:12px 0 0"><button class="on" data-s="buy">🛒 ต้องซื้อ</button><button data-s="have">✅ ยังมีอยู่</button></div></div>
   <div id="slist"></div>
   <button class="primary" id="sshare" style="margin-bottom:10px">💬 ส่งสรุปเข้า LINE</button>
   <details class="card sdet"><summary>📝 ดูตัวอย่างสรุปที่จะส่ง</summary><pre id="sbprev" class="spre"></pre><button class="sm" id="sbcopy">📋 คัดลอก</button></details>
   <div class="card"><h3>เพิ่มรายการ</h3>
   <div class="add" style="align-items:center"><span id="sicp" style="font-size:28px">📦</span><input type="text" id="sn" placeholder="ชื่อ เช่น น้ำยาล้างจาน" maxlength="30" style="flex:1;min-width:0"><select id="sg"></select><input type="text" id="sic" placeholder="ไอคอนเอง" style="width:84px;flex:none"></div>
-  <div class="add" style="align-items:center"><span class="lbl">ราคาปกติ</span><input type="number" id="sp" inputmode="decimal" placeholder="บาท" style="width:84px"><span class="lbl">/</span><select id="su"><option>ชิ้น</option><option>แพ็ค</option></select><span class="lbl">ได้</span><input type="number" id="spc" inputmode="numeric" value="1" min="1" style="width:64px"><span class="lbl">ชิ้น</span></div>
-  <div class="add" style="align-items:center"><span class="lbl">ราคาโปร</span><input type="number" id="spr" inputmode="decimal" placeholder="บาท (ไม่บังคับ)" style="width:120px"><span class="lbl">ได้</span><input type="number" id="sprc" inputmode="numeric" value="1" min="1" style="width:64px"><span class="lbl">ชิ้น</span></div>
-  <div class="add" style="align-items:center"><span class="lbl">จำนวน</span><input type="number" id="sq" inputmode="numeric" placeholder="จำนวน" value="1" min="1" style="width:84px"><span class="lbl">(ต้องซื้อกี่หน่วย / ถ้ายังมีอยู่ = มีกี่ชิ้น)</span></div>
-  <div class="add"><select id="sstat" style="flex:1;min-width:0"><option value="buy">ต้องซื้อ (จำนวนที่ต้องซื้อ)</option><option value="have">ยังมีอยู่ (จำนวนที่มี เป็นชิ้น)</option></select><button id="sadd">เพิ่ม</button></div>
+  <div class="add" style="align-items:center"><span class="lbl">ราคาปกติ</span><input type="number" id="sp" inputmode="decimal" placeholder="บาท" style="width:84px"><span class="lbl">/</span><select id="su"><option>ชิ้น</option><option>ขวด</option><option>แพ็ค</option><option>กล่อง</option><option>หลอด</option></select><span class="lbl">ได้</span><input type="number" id="spc" inputmode="numeric" value="1" min="1" style="width:64px"><select id="scu" aria-label="หน่วยนับ"><option>ชิ้น</option><option>ขวด</option><option>แพ็ค</option><option>กล่อง</option><option>หลอด</option></select></div>
+  <div class="add" style="align-items:center"><span class="lbl">ราคาโปร</span><input type="number" id="spr" inputmode="decimal" placeholder="บาท (ไม่บังคับ)" style="width:120px"><span class="lbl">ได้</span><input type="number" id="sprc" inputmode="numeric" value="1" min="1" style="width:64px"><span class="lbl">(หน่วยนับเดียวกับด้านบน)</span></div>
+  <div class="add" style="align-items:center"><span class="lbl">จำนวน</span><input type="number" id="sq" inputmode="numeric" placeholder="จำนวน" value="1" min="1" style="width:84px"><span class="lbl">(ต้องซื้อกี่หน่วย / ถ้ายังมีอยู่ = มีกี่หน่วยนับ)</span></div>
+  <div class="add"><select id="sstat" style="flex:1;min-width:0"><option value="buy">ต้องซื้อ (จำนวนที่ต้องซื้อ)</option><option value="have">ยังมีอยู่ (จำนวนที่มี นับตามหน่วยนับ)</option></select><button id="sadd">เพิ่ม</button></div>
   <p class="lbl" id="smsg" style="color:#d33;margin:8px 0 0"></p></div>
 
  </div>
@@ -659,18 +659,18 @@ function buildStockSummary(items, groups, o, today, H) {
   const EM = { r: "🔴", y: "🟡", g: "🟢", u: "⚪" }, FL = { r: "🔴 ควรซื้อ", y: "🟡 ใกล้ซื้อ", g: "🟢 พอใช้", u: "⚪ ยังไม่ระบุ" };
   const GN = { bath: "🛁 ห้องน้ำ", kit: "🍳 ครัว", oth: "📦 อื่นๆ" }, f = o.f || "all", q = String(o.q || "").trim();
   const rows = stockRows(items, o); if (!rows.length) return "";
-  const state = i => i.h == null ? "" : i.h === 0 ? "หมดแล้ว" : `เหลือ ${i.h} ชิ้น`;
+  const state = i => i.h == null ? "" : i.h === 0 ? "หมดแล้ว" : `เหลือ ${i.h} ${cu(i)}`;
   const byG = fn => groups.map(g => { const l = rows.filter(i => i.g === g.id); return l.length ? `${GN[g.id] || g.name} (${l.length})\n` + l.map(fn).join("\n") : ""; }).filter(Boolean).join("\n\n");
   const shop = i => { const e = ep(i), s = state(i); return `☐ ${ico(i)} ${i.name}${s ? ` — ${s}` : ""} → ซื้อ ${i.q} ${i.un}` + (e.p > 0 ? ` ≈ ${fx(e.p * i.q)} บาท${e.promo ? " (โปร)" : ""}` : " (ยังไม่ใส่ราคา)"); };
   const lst = i => `• ${ico(i)} ${i.name}${state(i) ? ` — ${state(i)}` : ""}`;
-  const withLv = i => `${EM[lvl(i.h)]} ${ico(i)} ${i.name}${i.h == null ? "" : ` — มี ${i.h} ชิ้น`}`;
+  const withLv = i => `${EM[lvl(i.h)]} ${ico(i)} ${i.name}${i.h == null ? "" : ` — มี ${i.h} ${cu(i)}`}`;
   let title, body, foot = "";
   if (q) { title = `🔍 ค้นหา "${q}"${o.view !== "back" && f !== "all" ? ` · ${FL[f]}` : ""}`; body = rows.map(withLv).join("\n"); }
   else if (o.view === "back" && o.tab === "buy") { title = "🛒 รายการที่ต้องซื้อ"; body = byG(shop); }
   else if (o.view === "back") { title = "✅ ของที่ยังมีอยู่"; body = byG(withLv); }
-  else if (f === "r") { title = "🔴 ของที่ควรซื้อ (เหลือ 0–1 ชิ้น)"; body = byG(shop); }
-  else if (f === "y") { title = "🟡 ของที่ใกล้ถึงเวลาซื้อ (เหลือ 2 ชิ้น)"; body = byG(lst); foot = "💡 เหลือน้อยแล้ว ควรเตรียมซื้อเร็วๆ นี้"; }
-  else if (f === "g") { title = "🟢 ของที่ยังพอใช้ (เหลือ 3 ชิ้นขึ้นไป)"; body = byG(lst); }
+  else if (f === "r") { title = "🔴 ของที่ควรซื้อ (เหลือ 0–1)"; body = byG(shop); }
+  else if (f === "y") { title = "🟡 ของที่ใกล้ถึงเวลาซื้อ (เหลือ 2)"; body = byG(lst); foot = "💡 เหลือน้อยแล้ว ควรเตรียมซื้อเร็วๆ นี้"; }
+  else if (f === "g") { title = "🟢 ของที่ยังพอใช้ (เหลือ 3 ขึ้นไป)"; body = byG(lst); }
   else if (f === "u") { title = "⚪ ของที่ยังไม่ระบุจำนวน"; body = byG(lst); foot = "💡 ตั้งจำนวนที่หลังบ้าน หรือพิมพ์ ยังมี ไข่ 12 เพื่อให้สรุปแม่นขึ้น"; }
   else {
     const c = { r: 0, y: 0, g: 0, u: 0 }; rows.forEach(i => c[lvl(i.h)]++); title = "📦 สรุปของใช้ในบ้าน";
@@ -686,10 +686,11 @@ function buildStockSummary(items, groups, o, today, H) {
 const todayStr=()=>{const n=new Date();return `${n.getDate()} ${MS[n.getMonth()]} ${String((n.getFullYear()+543)%100).padStart(2,"0")}`};
 const sumBuild=o=>{const S=sl();return buildStockSummary(S.items,S.groups,o,todayStr(),{ep:epr,fx,ico})};
 const sbuyText=()=>sumBuild({view:"back",tab:"buy"});
-const sub=i=>{if(i.st!=="buy")return"";const e=epr(i);return e.p>0?`${e.promo?"🏷 โปร · ":""}${i.q} ${i.un} × ฿${fx(e.p)} = ฿${fx(e.p*i.q)}${e.c>1?` · ได้ ${e.c*i.q} ชิ้น (฿${fx(e.p/e.c)}/ชิ้น)`:""}`:""};
-const cmpTxt=i=>{if(!(i.p>0&&i.pr>0))return"";const a=i.p/(i.pc||1),b=i.pr/(i.prc||1),d=Math.abs(a-b);return `ต่อชิ้น: ปกติ ฿${fx(a)} · โปร ฿${fx(b)} → ${b<a?`✔ โปรถูกกว่า ฿${fx(d)}/ชิ้น`:b>a?`⚠ ปกติถูกกว่า ฿${fx(d)}/ชิ้น`:"เท่ากัน"}`};
+const sub=i=>{if(i.st!=="buy")return"";const e=epr(i);return e.p>0?`${e.promo?"🏷 โปร · ":""}${i.q} ${i.un} × ฿${fx(e.p)} = ฿${fx(e.p*i.q)}${e.c>1?` · ได้ ${e.c*i.q} ${cu(i)} (฿${fx(e.p/e.c)}/${cu(i)})`:""}`:""};
+const cmpTxt=i=>{if(!(i.p>0&&i.pr>0))return"";const a=i.p/(i.pc||1),b=i.pr/(i.prc||1),d=Math.abs(a-b);return `ต่อ${cu(i)}: ปกติ ฿${fx(a)} · โปร ฿${fx(b)} → ${b<a?`✔ โปรถูกกว่า ฿${fx(d)}/${cu(i)}`:b>a?`⚠ ปกติถูกกว่า ฿${fx(d)}/${cu(i)}`:"เท่ากัน"}`};
 // ระดับของที่เหลือ: 0-1 แดง ควรซื้อ / 2 เหลือง ใกล้ถึงเวลาซื้อ / 3 ขึ้นไป เขียว พอใช้ / ไม่ได้ระบุ เทา
 const lvl=h=>h==null?"u":h<=1?"r":h===2?"y":"g";
+const UNITS=["ชิ้น","ขวด","แพ็ค","กล่อง","หลอด"],cu=i=>UNITS.includes(i&&i.cu)?i.cu:"ชิ้น",uopt=v=>UNITS.map(u=>`<option${v===u?" selected":""}>${u}</option>`).join("");
 const LV={r:{e:"🔴",t:h=>h===0?"หมดแล้ว · ควรซื้อ":"เหลือ 1 · ควรซื้อ"},y:{e:"🟡",t:()=>"เหลือ 2 · ใกล้ถึงเวลาซื้อ"},g:{e:"🟢",t:h=>`เหลือ ${h} · พอใช้`},u:{e:"⚪",t:()=>"ยังไม่ระบุจำนวน"}};
 const lvBadge=i=>{const L=LV[lvl(i.h)];return `${L.e} ${L.t(i.h)}`};
 // ---- ไอคอนของใช้: จับคู่จากชื่อ (คำยาวสุดก่อน) หรือใช้ไอคอนที่ตั้งเอง ----
@@ -700,7 +701,7 @@ const icoAuto = (name, g) => { const n = String(name || "").toLowerCase(), m = I
 const ico = i => i.ic || icoAuto(i.name, i.g);
 const sboardText=()=>sumBuild({view:"front",f:"all",q:""});
 // ===== หน้าบ้าน: ดูอย่างเดียว =====
-function card(i){const k=lvl(i.h),L=LV[k];return `<div class="sc lv-${k}"><div class="sic">${ico(i)}</div><div class="sbd"><b>${esc(i.name)}</b><div class="sbg">${L.e} ${L.t(i.h)}</div><div class="sbar"><i style="width:${i.h==null?0:Math.min(100,Math.round(i.h/6*100))}%"></i></div>${i.st==="buy"?`<div class="lbl" style="margin-top:4px">🛒 อยู่ในรายการซื้อ ${i.q} ${i.un}</div>`:""}</div><div class="scn"><b>${i.h==null?"–":i.h}</b><small>ชิ้น</small></div></div>`}
+function card(i){const k=lvl(i.h),L=LV[k];return `<div class="sc lv-${k}"><div class="sic">${ico(i)}</div><div class="sbd"><b>${esc(i.name)}</b><div class="sbg">${L.e} ${L.t(i.h)}</div><div class="sbar"><i style="width:${i.h==null?0:Math.min(100,Math.round(i.h/6*100))}%"></i></div>${i.st==="buy"?`<div class="lbl" style="margin-top:4px">🛒 อยู่ในรายการซื้อ ${i.q} ${i.un}</div>`:""}</div><div class="scn"><b>${i.h==null?"–":i.h}</b><small>${cu(i)}</small></div></div>`}
 function renderFront(){
   const S=sl(),all=S.items,cnt={r:0,y:0,g:0,u:0};all.forEach(i=>cnt[lvl(i.h)]++);
   $("sfsum").innerHTML=[["r","🔴","ควรซื้อ"],["y","🟡","ใกล้ซื้อ"],["g","🟢","พอใช้"]].concat(cnt.u?[["u","⚪","ยังไม่ระบุ"]]:[]).map(([k,e,t])=>`<button class="lt lv-${k}${SFIL===k?" on":""}" data-f="${k}"><b>${cnt[k]}</b><small>${e} ${t}</small></button>`).join("");
@@ -715,10 +716,10 @@ function itemRow(i){
   const b=i.st==="buy",num=(f,v,w,ph)=>`<input type="number" inputmode="decimal" data-sf="${f}" data-id="${i.id}" value="${v||""}" placeholder="${ph||""}" style="width:${w}px">`;
   return `<div class="sti lv-${lvl(i.h)}"><div class="top"><b><button class="icb" data-sa="icon" data-id="${i.id}" aria-label="เปลี่ยนไอคอน">${ico(i)}</button>${esc(i.name)}</b><span style="display:flex;gap:6px;flex:none">${b?`<button class="sm" data-sa="bought" data-id="${i.id}">✔ ซื้อแล้ว</button>`:`<button class="sm" data-sa="buy" data-id="${i.id}">หมดแล้ว</button>`}<button class="del" data-sa="del" data-id="${i.id}" aria-label="ลบ">×</button></span></div>
   <div class="lvb">${lvBadge(i)}</div>
-  <div class="srow"><span class="lbl">มีอยู่</span>${stp("h",i.h,i.id,0)}<span class="lbl">ชิ้น</span></div>
+  <div class="srow"><span class="lbl">มีอยู่</span>${stp("h",i.h,i.id,0)}<select data-sf="cu" data-id="${i.id}" aria-label="หน่วยนับ">${uopt(cu(i))}</select></div>
   ${b?`<div class="srow"><span class="lbl">ต้องซื้อ</span>${stp("q",i.q,i.id,1)}<span class="lbl uq">${i.un}</span></div>`:""}
-  <div class="srow"><span class="lbl">ราคาปกติ</span>${num("p",i.p,78,"บาท")}<span class="lbl">/</span><select data-sf="un" data-id="${i.id}"><option${i.un==="ชิ้น"?" selected":""}>ชิ้น</option><option${i.un==="แพ็ค"?" selected":""}>แพ็ค</option></select><span class="lbl">ได้</span>${num("pc",i.pc,58,"1")}<span class="lbl">ชิ้น</span></div>
-  <div class="srow"><span class="lbl">ราคาโปร</span>${num("pr",i.pr,78,"บาท")}<span class="lbl">/ <span class="uq">${i.un}</span> ได้</span>${num("prc",i.prc,58,"1")}<span class="lbl">ชิ้น</span></div>
+  <div class="srow"><span class="lbl">ราคาปกติ</span>${num("p",i.p,78,"บาท")}<span class="lbl">/</span><select data-sf="un" data-id="${i.id}">${uopt(i.un)}</select><span class="lbl">ได้</span>${num("pc",i.pc,58,"1")}<span class="lbl cuq">${cu(i)}</span></div>
+  <div class="srow"><span class="lbl">ราคาโปร</span>${num("pr",i.pr,78,"บาท")}<span class="lbl">/ <span class="uq">${i.un}</span> ได้</span>${num("prc",i.prc,58,"1")}<span class="lbl cuq">${cu(i)}</span></div>
   <div class="srow"><span class="lbl">คิดยอดตาม</span><select data-sf="pm" data-id="${i.id}"><option value="n"${i.pm!=="p"?" selected":""}>ราคาปกติ</option><option value="p"${i.pm==="p"?" selected":""}>ราคาโปร</option></select></div>
   <div class="lbl cmp" style="margin-top:4px">${cmpTxt(i)}</div><div class="lbl stot" style="margin-top:4px">${sub(i)}</div></div>`}
 function refreshRow(row,it,skip){const q=s=>row.querySelector&&row.querySelector(s);
@@ -772,9 +773,10 @@ $("slist").onchange=async e=>{
   const q=s=>row.querySelector&&row.querySelector(s),cm=q(".cmp"),pms=q('[data-sf="pm"]');
   if(cm)cm.textContent=cmpTxt(it);if(pms)pms.value=it.pm;
   if(f==="un"&&row.querySelectorAll)row.querySelectorAll(".uq").forEach(x=>x.textContent=t.value);
+  if(f==="cu"&&row.querySelectorAll)row.querySelectorAll(".cuq").forEach(x=>x.textContent=t.value);
 };
 $("sadd").onclick=async()=>{
-  const st=$("sstat").value,r=await sact({op:"sadd",name:$("sn").value,g:$("sg").value,p:$("sp").value,ic:$("sic").value,pc:$("spc").value,pr:$("spr").value,prc:$("sprc").value,un:$("su").value,st,[st==="buy"?"q":"h"]:$("sq").value},true);
+  const st=$("sstat").value,r=await sact({op:"sadd",name:$("sn").value,g:$("sg").value,p:$("sp").value,ic:$("sic").value,pc:$("spc").value,pr:$("spr").value,prc:$("sprc").value,un:$("su").value,cu:$("scu").value,st,[st==="buy"?"q":"h"]:$("sq").value},true);
   if(r){$("sn").value=$("sp").value=$("spr").value=$("sic").value="";sicp();$("sq").value=$("spc").value=$("sprc").value="1";STAB=st;renderStock(true)}
 };
 $("sshare").onclick=()=>shareSum(backO());

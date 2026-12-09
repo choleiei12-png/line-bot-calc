@@ -288,8 +288,9 @@ function balText(u, Y, M) {
 const G0 = () => [["bath", "ของใช้ในห้องน้ำ"], ["kit", "ของใช้ในครัว"], ["oth", "ของใช้อื่นๆ"]].map(([id, name]) => ({ id, name }));
 const S0 = () => [["bath", "สบู่", "ชิ้น"], ["bath", "โฟมล้างหน้า", "ชิ้น"], ["bath", "ยาสีฟัน", "ชิ้น"], ["kit", "น้ำแพ็ค", "แพ็ค"], ["kit", "ข้าว", "ชิ้น"], ["kit", "มาม่า", "แพ็ค"], ["kit", "ไข่", "แพ็ค"]]
   .map(([g, name, un]) => ({ id: newId(), name, g, st: "have", p: 0, pc: 1, pr: 0, prc: 1, pm: "n", un, q: 1, h: null, hk: 1 }));
-// p/pc = ราคาปกติ และราคานี้ได้กี่ชิ้น, pr/prc = ราคาโปร และได้กี่ชิ้น, pm = ราคาที่ใช้คิดยอด (n ปกติ / p โปร), q = จำนวนที่ต้องซื้อ (หน่วย un), h = จำนวนที่มีอยู่ (ชิ้น)
-const norm = i => { if (i.h === undefined) i.h = 0; if (i.hk === undefined) { i.hk = 1; if (i.h === 0 && i.st !== "buy") i.h = null; } if (i.pc === undefined) i.pc = 1; if (i.pr === undefined) { i.pr = 0; i.prc = 1; i.pm = "n"; } return i; };
+// p/pc = ราคาปกติ และราคานี้ได้กี่ชิ้น, pr/prc = ราคาโปร และได้กี่ชิ้น, pm = ราคาที่ใช้คิดยอด (n ปกติ / p โปร), q = จำนวนที่ต้องซื้อ (หน่วย un), h = จำนวนที่มีอยู่ (นับเป็นหน่วย cu)
+const UNITS = ["ชิ้น", "ขวด", "แพ็ค", "กล่อง", "หลอด"], cuOf = i => (i && UNITS.includes(i.cu)) ? i.cu : "ชิ้น"; // un = หน่วยที่ซื้อ/ราคา · cu = หน่วยนับจำนวนที่มี (ชิ้น ขวด แพ็ค กล่อง หลอด)
+const norm = i => { if (!UNITS.includes(i.cu)) i.cu = "ชิ้น"; if (i.h === undefined) i.h = 0; if (i.hk === undefined) { i.hk = 1; if (i.h === 0 && i.st !== "buy") i.h = null; } if (i.pc === undefined) i.pc = 1; if (i.pr === undefined) { i.pr = 0; i.prc = 1; i.pm = "n"; } return i; };
 const stk = u => { const e = ex(u); if (!e.stock) { e.stock = { groups: G0(), items: S0() }; save(); } e.stock.items.forEach(norm); return e.stock; };
 const ep = i => (i.pm === "p" && i.pr > 0) ? { p: i.pr, c: i.prc || 1, promo: true } : { p: i.p, c: i.pc || 1, promo: false };
 const buyTotal = s => r2(s.items.filter(i => i.st === "buy").reduce((t, i) => t + ep(i).p * i.q, 0));
@@ -306,8 +307,8 @@ function boardText(u) {
   return "📦 ของใช้ในบ้าน — เหลืออะไรบ้าง\n" + [sec("r", "🔴", "ควรซื้อ เหลือ 0–1"), sec("y", "🟡", "ใกล้ถึงเวลาซื้อ เหลือ 2"), sec("g", "🟢", "พอใช้ เหลือ 3 ขึ้นไป"), sec("u", "⚪", "ยังไม่ระบุจำนวน")].filter(Boolean).join("\n")
     + "\n\n(🛒 = อยู่ในรายการซื้อแล้ว) ลดของ: ใช้ ไข่ 2 · เติมของ: เติม ไข่ 6 · ตั้งจำนวน: ยังมี ไข่ 12";
 }
-const perPc = (p, c) => c > 1 ? ` (ได้ ${c} ชิ้น ≈${fmtx(p / c)}/ชิ้น)` : "";
-const sline = i => { const e = ep(i); return `${i.name} ${i.q} ${i.un} — ` + (e.p > 0 ? `${e.promo ? "โปร " : ""}${fmtx(e.p)} บาท/${i.un}${perPc(e.p, e.c)}${i.q > 1 ? ` = ${fmtx(e.p * i.q)}` : ""}` : "ยังไม่ใส่ราคา"); };
+const perPc = (p, c, u = "ชิ้น") => c > 1 ? ` (ได้ ${c} ${u} ≈${fmtx(p / c)}/${u})` : "";
+const sline = i => { const e = ep(i); return `${i.name} ${i.q} ${i.un} — ` + (e.p > 0 ? `${e.promo ? "โปร " : ""}${fmtx(e.p)} บาท/${i.un}${perPc(e.p, e.c, cuOf(i))}${i.q > 1 ? ` = ${fmtx(e.p * i.q)}` : ""}` : "ยังไม่ใส่ราคา"); };
 // ---- ไอคอนของใช้: จับคู่จากชื่อ (คำยาวสุดก่อน) หรือใช้ไอคอนที่ตั้งเอง ----
 const ICOS = "🧼 สบู่|soap;🪥 ยาสีฟัน|แปรงสีฟัน|toothpaste;🧴 แชมพู|ครีมนวด|โฟมล้างหน้า|โฟม|เจลอาบน้ำ|เจล|โลชั่น|ครีม|แอลกอฮอล์|น้ำยาบ้วนปาก|ระงับกลิ่น|shampoo|lotion;🧻 ทิชชู่|กระดาษชำระ|กระดาษเช็ด|tissue;🪒 มีดโกน|ใบมีด;🌸 น้ำหอม|ผ้าอนามัย;🩹 พลาสเตอร์|ผ้าก๊อซ;💊 ยา|วิตามิน|พาราเซตามอล;😷 หน้ากาก;🧺 ผงซักฟอก|น้ำยาซักผ้า|ซักผ้า|ปรับผ้านุ่ม|ผ้าขนหนู|ผ้าเช็ดตัว|ไม้แขวน;🧽 น้ำยาล้างจาน|ล้างจาน|ฟองน้ำ|ใยขัด|ผ้าเช็ดจาน;🧹 ไม้กวาด|ไม้ถู|ถูพื้น|ที่โกยผง;🗑️ ถุงขยะ|ขยะ;💡 หลอดไฟ;🔋 ถ่าน|แบตเตอรี่|แบต;🕯️ เทียน;🍚 ข้าวสาร|ข้าวหอม|ข้าว;🍜 มาม่า|บะหมี่|เส้น|ก๋วยเตี๋ยว|ราเมน|วุ้นเส้น;🥚 ไข่;💧 น้ำดื่ม|น้ำแพ็ค|น้ำเปล่า|น้ำแร่|น้ำ;🍬 น้ำตาล;🧂 เกลือ|ผงปรุงรส|ซุป;🛢️ น้ำมันพืช|น้ำมันหอย|น้ำมัน;🐟 น้ำปลา|ปลากระป๋อง|ทูน่า|ปลา;🍶 ซีอิ๊ว|ซีอิ้ว|ซอสปรุงรส|ซอส|น้ำส้มสายชู;🌶️ พริก;🧅 หอมใหญ่|หอมแดง|หัวหอม;🧄 กระเทียม;🍋 มะนาว;🥛 นมสด|นมจืด|นม;☕ กาแฟ;🍵 ชา;🍞 ขนมปัง;🧈 เนย|มาการีน;🧀 ชีส;🥩 หมู|เนื้อ|สเต็ก|แฮม|ไส้กรอก|เบคอน;🍗 ไก่;🦐 กุ้ง|อาหารทะเล;🥬 ผักกาด|คะน้า|ผักบุ้ง|ผัก|กะหล่ำ;🥕 แครอท;🍅 มะเขือเทศ;🥔 มันฝรั่ง;🍌 กล้วย;🍊 ส้ม;🍎 แอปเปิ้ล|ผลไม้;🥭 มะม่วง;🍉 แตงโม;🥤 น้ำอัดลม|โค้ก|เป๊ปซี่|น้ำหวาน|แก้ว|ขวด;🧃 น้ำผลไม้|น้ำส้ม;🍺 เบียร์|เหล้า;🍪 ขนม|คุกกี้|บิสกิต;🍫 ช็อกโกแลต|ช็อกโก;🍦 ไอศกรีม;🌾 แป้ง|ข้าวโอ๊ต|ซีเรียล;🥫 อาหารกระป๋อง|กระป๋อง;🍽️ จาน|ชาม|ช้อน|ส้อม|ตะเกียบ;🐱 อาหารแมว|ทรายแมว|แมว;🐶 อาหารหมา|อาหารสุนัข|สุนัข|หมา;👶 ผ้าอ้อม|นมผง|เด็ก;✏️ ปากกา|ดินสอ;📄 กระดาษ|สมุด;🔧 ไขควง|ค้อน|เครื่องมือ;🦟 ยากันยุง|สเปรย์กันยุง|กันยุง";
 const ICOL = ICOS.split(";").flatMap(s => { const k = s.indexOf(" "); return s.slice(k + 1).split("|").map(w => [w.toLowerCase(), s.slice(0, k)]); }).sort((a, b) => b[0].length - a[0].length);
@@ -325,18 +326,18 @@ function buildStockSummary(items, groups, o, today, H) {
   const EM = { r: "🔴", y: "🟡", g: "🟢", u: "⚪" }, FL = { r: "🔴 ควรซื้อ", y: "🟡 ใกล้ซื้อ", g: "🟢 พอใช้", u: "⚪ ยังไม่ระบุ" };
   const GN = { bath: "🛁 ห้องน้ำ", kit: "🍳 ครัว", oth: "📦 อื่นๆ" }, f = o.f || "all", q = String(o.q || "").trim();
   const rows = stockRows(items, o); if (!rows.length) return "";
-  const state = i => i.h == null ? "" : i.h === 0 ? "หมดแล้ว" : `เหลือ ${i.h} ชิ้น`;
+  const state = i => i.h == null ? "" : i.h === 0 ? "หมดแล้ว" : `เหลือ ${i.h} ${cuOf(i)}`;
   const byG = fn => groups.map(g => { const l = rows.filter(i => i.g === g.id); return l.length ? `${GN[g.id] || g.name} (${l.length})\n` + l.map(fn).join("\n") : ""; }).filter(Boolean).join("\n\n");
   const shop = i => { const e = ep(i), s = state(i); return `☐ ${ico(i)} ${i.name}${s ? ` — ${s}` : ""} → ซื้อ ${i.q} ${i.un}` + (e.p > 0 ? ` ≈ ${fx(e.p * i.q)} บาท${e.promo ? " (โปร)" : ""}` : " (ยังไม่ใส่ราคา)"); };
   const lst = i => `• ${ico(i)} ${i.name}${state(i) ? ` — ${state(i)}` : ""}`;
-  const withLv = i => `${EM[lvl(i.h)]} ${ico(i)} ${i.name}${i.h == null ? "" : ` — มี ${i.h} ชิ้น`}`;
+  const withLv = i => `${EM[lvl(i.h)]} ${ico(i)} ${i.name}${i.h == null ? "" : ` — มี ${i.h} ${cuOf(i)}`}`;
   let title, body, foot = "";
   if (q) { title = `🔍 ค้นหา "${q}"${o.view !== "back" && f !== "all" ? ` · ${FL[f]}` : ""}`; body = rows.map(withLv).join("\n"); }
   else if (o.view === "back" && o.tab === "buy") { title = "🛒 รายการที่ต้องซื้อ"; body = byG(shop); }
   else if (o.view === "back") { title = "✅ ของที่ยังมีอยู่"; body = byG(withLv); }
-  else if (f === "r") { title = "🔴 ของที่ควรซื้อ (เหลือ 0–1 ชิ้น)"; body = byG(shop); }
-  else if (f === "y") { title = "🟡 ของที่ใกล้ถึงเวลาซื้อ (เหลือ 2 ชิ้น)"; body = byG(lst); foot = "💡 เหลือน้อยแล้ว ควรเตรียมซื้อเร็วๆ นี้"; }
-  else if (f === "g") { title = "🟢 ของที่ยังพอใช้ (เหลือ 3 ชิ้นขึ้นไป)"; body = byG(lst); }
+  else if (f === "r") { title = "🔴 ของที่ควรซื้อ (เหลือ 0–1)"; body = byG(shop); }
+  else if (f === "y") { title = "🟡 ของที่ใกล้ถึงเวลาซื้อ (เหลือ 2)"; body = byG(lst); foot = "💡 เหลือน้อยแล้ว ควรเตรียมซื้อเร็วๆ นี้"; }
+  else if (f === "g") { title = "🟢 ของที่ยังพอใช้ (เหลือ 3 ขึ้นไป)"; body = byG(lst); }
   else if (f === "u") { title = "⚪ ของที่ยังไม่ระบุจำนวน"; body = byG(lst); foot = "💡 ตั้งจำนวนที่หลังบ้าน หรือพิมพ์ ยังมี ไข่ 12 เพื่อให้สรุปแม่นขึ้น"; }
   else {
     const c = { r: 0, y: 0, g: 0, u: 0 }; rows.forEach(i => c[lvl(i.h)]++); title = "📦 สรุปของใช้ในบ้าน";
@@ -354,9 +355,9 @@ const sumStock = (u, o, now = new Date()) => { const s = stk(u), { Y, M, D } = b
 function stockText(u) {
   const s = stk(u), buy = s.items.filter(i => i.st === "buy"), have = s.items.filter(i => i.st !== "buy"), np = buy.filter(i => !(ep(i).p > 0)).length;
   const gname = id => (s.groups.find(g => g.id === id) || { name: "อื่นๆ" }).name.replace(/^ของใช้(ใน)?/, "");
-  const byg = s.groups.map(g => [g, have.filter(i => i.g === g.id)]).filter(([, l]) => l.length).map(([g, l]) => `${gname(g.id)}: ${l.map(i => i.name + (i.h > 0 ? ` ${i.h} ชิ้น` : "")).join(", ")}`).join("\n");
+  const byg = s.groups.map(g => [g, have.filter(i => i.g === g.id)]).filter(([, l]) => l.length).map(([g, l]) => `${gname(g.id)}: ${l.map(i => i.name + (i.h > 0 ? ` ${i.h} ${cuOf(i)}` : "")).join(", ")}`).join("\n");
   return `🛒 ต้องซื้อ (${buy.length})\n` + (buy.length ? buy.map(i => "• " + sline(i)).join("\n") + `\nรวมประมาณ ${fmtx(buyTotal(s))} บาท` + (np ? ` (ยังไม่ใส่ราคา ${np} รายการ)` : "") : "ไม่มี")
-    + `\n\n✅ ยังมีอยู่ (${have.length})\n${byg || "ไม่มี"}\n\nพิมพ์: หมด ไข่ 2 / ซื้อแล้ว ไข่ / ราคา ไข่ 120 แพ็ค 30 (30 = ได้กี่ชิ้น) / โปร ไข่ 100 แพ็ค 30 / ใช้ราคาโปร ไข่ / เพิ่มของ ครัว น้ำตาล 30 / ยังมี ไข่ 12 / จำนวน ไข่ 3 / ลบของ ไข่`;
+    + `\n\n✅ ยังมีอยู่ (${have.length})\n${byg || "ไม่มี"}\n\nพิมพ์: หมด ไข่ 2 / ซื้อแล้ว ไข่ / ราคา ไข่ 120 แพ็ค 30 (30 = ได้กี่หน่วยนับ) / โปร ไข่ 100 แพ็ค 30 / ใช้ราคาโปร ไข่ / เพิ่มของ ครัว น้ำตาล 30 / ยังมี ไข่ 12 / จำนวน ไข่ 3 / หน่วยนับ น้ำ ขวด / ลบของ ไข่`;
 }
 function sfind(s, q) {
   q = q.trim().toLowerCase(); const ex1 = s.items.filter(i => i.name.toLowerCase() === q); if (ex1.length === 1) return ex1[0];
@@ -365,14 +366,14 @@ function sfind(s, q) {
 function stockOp(u, b, now) {
   const s = stk(u), it = s.items.find(i => i.id === b.id);
   const nm = v => String(v || "").trim().slice(0, 30), mny = v => Math.min(1e6, Math.max(0, r2(+v || 0))), pcs = v => Math.min(9999, Math.max(1, Math.round(+v) || 1));
-  const un = v => (v === "แพ็ค" || v === "แพค") ? "แพ็ค" : "ชิ้น", qy = v => Math.min(999, Math.max(1, Math.round(+v) || 1)), gp = v => s.groups.some(g => g.id === v) ? v : "oth", hq = v => Math.min(9999, Math.max(0, Math.round(+v) || 0));
+  const un = v => { v = String(v || "").trim(); if (v === "แพค") v = "แพ็ค"; return UNITS.includes(v) ? v : "ชิ้น"; }, qy = v => Math.min(999, Math.max(1, Math.round(+v) || 1)), gp = v => s.groups.some(g => g.id === v) ? v : "oth", hq = v => Math.min(9999, Math.max(0, Math.round(+v) || 0));
   const dup = (name, self) => s.items.some(i => i !== self && i.name.toLowerCase() === name.toLowerCase());
   if (b.op === "sadd") {
     const name = nm(b.name); if (!name) return { err: "ต้องใส่ชื่อของ" };
     if (dup(name)) return { err: `มี "${name}" ในรายการแล้ว` };
     if (s.items.length >= 200) return { err: "รายการเต็ม (สูงสุด 200 รายการ)" };
     const pr = mny(b.pr);
-    s.items.push({ id: newId(), name, g: gp(b.g), st: b.st === "buy" ? "buy" : "have", p: mny(b.p), pc: pcs(b.pc), pr, prc: pcs(b.prc), pm: pr > 0 && b.pm !== "n" ? "p" : "n", un: un(b.un), ic: icv(b.ic), q: qy(b.q), h: (b.h === undefined || b.h === "") ? (b.st === "buy" ? 0 : null) : hq(b.h), hk: 1 });
+    s.items.push({ id: newId(), name, g: gp(b.g), st: b.st === "buy" ? "buy" : "have", p: mny(b.p), pc: pcs(b.pc), pr, prc: pcs(b.prc), pm: pr > 0 && b.pm !== "n" ? "p" : "n", un: un(b.un), cu: un(b.cu), ic: icv(b.ic), q: qy(b.q), h: (b.h === undefined || b.h === "") ? (b.st === "buy" ? 0 : null) : hq(b.h), hk: 1 });
     return { ok: `เพิ่ม ${name} แล้ว` };
   }
   if (!it) return { err: "ไม่พบรายการนี้" };
@@ -385,16 +386,17 @@ function stockOp(u, b, now) {
     if (b.prc !== undefined) it.prc = pcs(b.prc);
     if (b.pm !== undefined) it.pm = b.pm === "p" && it.pr > 0 ? "p" : "n";
     if (b.un !== undefined) it.un = un(b.un);
+    if (b.cu !== undefined) it.cu = un(b.cu);
     if (b.q !== undefined) it.q = qy(b.q);
     if (b.ic !== undefined) it.ic = icv(b.ic);
     if (b.h !== undefined) it.h = (b.h === "" || b.h === null) ? null : hq(b.h);
     return { ok: "บันทึกแล้ว" };
   }
-  if (b.op === "sst") { it.st = b.st === "buy" ? "buy" : "have"; if (it.st === "buy" && b.q !== undefined) it.q = qy(b.q); if (it.st === "buy" && b.out) it.h = 0; if (it.st === "have" && b.h !== undefined) it.h = hq(b.h); return { ok: it.st === "buy" ? `${it.name}: ต้องซื้อ ${it.q} ${it.un}` : `${it.name}: ยังมีอยู่${it.h > 0 ? ` ${it.h} ชิ้น` : ""}` }; }
+  if (b.op === "sst") { it.st = b.st === "buy" ? "buy" : "have"; if (it.st === "buy" && b.q !== undefined) it.q = qy(b.q); if (it.st === "buy" && b.out) it.h = 0; if (it.st === "have" && b.h !== undefined) it.h = hq(b.h); return { ok: it.st === "buy" ? `${it.name}: ต้องซื้อ ${it.q} ${it.un}` : `${it.name}: ยังมีอยู่${it.h > 0 ? ` ${it.h} ${cuOf(it)}` : ""}` }; }
   if (b.op === "sadj") {
     const d = Math.round(+b.d) || 0;
     if (b.f === "q") { it.q = qy(it.q + d); return { ok: `${it.name}: ต้องซื้อ ${it.q} ${it.un}` }; }
-    it.h = Math.min(9999, Math.max(0, hq(it.h) + d)); return { ok: `${it.name}: เหลือ ${it.h} ชิ้น ${LVE[lvOf(it.h)]}` };
+    it.h = Math.min(9999, Math.max(0, hq(it.h) + d)); return { ok: `${it.name}: เหลือ ${it.h} ${cuOf(it)} ${LVE[lvOf(it.h)]}` };
   }
   if (b.op === "sdel") { s.items = s.items.filter(i => i !== it); return { ok: `ลบ ${it.name} แล้ว` }; }
   if (b.op === "sbought") {
@@ -404,7 +406,7 @@ function stockOp(u, b, now) {
       if (!r.err) rec = ` และบันทึกเป็นค่าใช้จ่ายวันนี้ ${fmtx(cost)} บาทแล้ว`;
     }
     it.h = Math.min(9999, hq(it.h) + got); it.st = "have"; it.q = 1;
-    return { ok: `ซื้อ ${it.name} ${bq} ${it.un}${e0.c > 1 ? ` (ได้ ${got} ชิ้น)` : ""} แล้ว${rec} (มีอยู่ ${it.h} ชิ้น)` };
+    return { ok: `ซื้อ ${it.name} ${bq} ${it.un}${e0.c > 1 ? ` (ได้ ${got} ${cuOf(it)})` : ""} แล้ว${rec} (มีอยู่ ${it.h} ${cuOf(it)})` };
   }
   return { err: "bad op" };
 }
@@ -412,7 +414,7 @@ function stockCmd(u, t, now) {
   const s = stk(u); let m;
   const run = (b, f) => { const r = stockOp(u, b, now); if (!r.err) save(); return r.err || r.ok + (f === false ? "" : `\nต้องซื้อรวม ${s.items.filter(i => i.st === "buy").length} รายการ ประมาณ ${fmtx(buyTotal(s))} บาท`); };
   const nf = n => `ไม่พบ "${n}" ในรายการของใช้ (พิมพ์ ของใช้ เพื่อดูรายการ)`;
-  const cmp = f => f.p > 0 && f.pr > 0 ? `\nเทียบต่อชิ้น: ปกติ ${fmtx(f.p / (f.pc || 1))} · โปร ${fmtx(f.pr / (f.prc || 1))} บาท (${f.pr / (f.prc || 1) < f.p / (f.pc || 1) ? "โปรถูกกว่า" : "ปกติถูกกว่า หรือเท่ากัน"})` : "";
+  const cmp = f => f.p > 0 && f.pr > 0 ? `\nเทียบต่อ${cuOf(f)}: ปกติ ${fmtx(f.p / (f.pc || 1))} · โปร ${fmtx(f.pr / (f.prc || 1))} บาท (${f.pr / (f.prc || 1) < f.p / (f.pc || 1) ? "โปรถูกกว่า" : "ปกติถูกกว่า หรือเท่ากัน"})` : "";
   if (t === "ของใช้") return stockText(u);
   if (/^(ต้องซื้อ|ของที่ต้องซื้อ|รายการซื้อ)$/.test(t)) return sumStock(u, { view: "back", tab: "buy" }, now) || "🛒 ไม่มีของที่ต้องซื้อตอนนี้ 🎉";
   if (/^(ของที่มี|ของมี|ของที่ยังมี)$/.test(t)) return sumStock(u, { view: "back", tab: "have" }, now) || "ยังไม่มีรายการของที่ยังมีอยู่";
@@ -425,27 +427,28 @@ function stockCmd(u, t, now) {
     const f = sfind(s, m[2]); if (!f) return nf(m[2]);
     if (f.h == null) return `${f.name} ยังไม่ได้ระบุจำนวนที่มี ตั้งก่อนด้วย: ยังมี ${f.name} 12`;
     const n = +m[3] || 1, old = f.h, r = run({ op: "sadj", id: f.id, f: "h", d: m[1] === "ใช้" ? -n : n }, false);
-    return r.err ? r : `${m[1] === "ใช้" ? "ใช้" : "เติม"} ${f.name} ${n} ชิ้น (${old} → ${f.h})\n${LVE[lvOf(f.h)]}` + (lvOf(f.h) === "r" || lvOf(f.h) === "y" ? `\nใส่ในรายการซื้อ: หมด ${f.name}` : "");
+    return r.err ? r : `${m[1] === "ใช้" ? "ใช้" : "เติม"} ${f.name} ${n} ${cuOf(f)} (${old} → ${f.h})\n${LVE[lvOf(f.h)]}` + (lvOf(f.h) === "r" || lvOf(f.h) === "y" ? `\nใส่ในรายการซื้อ: หมด ${f.name}` : "");
   }
   if ((m = t.match(/^(ต้องซื้อ|หมด)\s+(.+?)(?:\s+(\d{1,3}))?$/))) {
     const f = sfind(s, m[2]);
     return f ? run({ op: "sst", id: f.id, st: "buy", q: m[3], out: m[1] === "หมด" }) : run({ op: "sadd", name: m[2], st: "buy", q: m[3] || 1 }) + "\n(ใส่ราคาได้ เช่น ราคา " + m[2] + " 25 ชิ้น)";
   }
+  if ((m = t.match(/^หน่วย(?:นับ)?\s+(.+?)\s+(ชิ้น|ขวด|แพ็ค|แพค|กล่อง|หลอด)$/))) { const f = sfind(s, m[1]); if (!f) return nf(m[1]); run({ op: "supd", id: f.id, cu: m[2] }, false); return `${f.name}: นับเป็น ${cuOf(f)} แล้ว` + (f.h != null ? ` (มีอยู่ ${f.h} ${cuOf(f)})` : ""); }
   if ((m = t.match(/^ไอคอน\s+(.+?)(?:\s+(\S+))?$/))) { const f = sfind(s, m[1]); if (!f) return nf(m[1]); run({ op: "supd", id: f.id, ic: m[2] || "" }, false); return `${f.name}: ${m[2] ? "ตั้งไอคอนเป็น" : "ใช้ไอคอนอัตโนมัติ"} ${ico(f)}`; }
   if ((m = t.match(/^ยังมี\s+(.+?)(?:\s+(\d{1,4}))?$/))) { const f = sfind(s, m[1]); return f ? run({ op: "sst", id: f.id, st: "have", h: m[2] }) : nf(m[1]); }
   if ((m = t.match(/^จำนวน\s+(.+?)\s+(\d{1,4})$/))) {
     const f = sfind(s, m[1]); if (!f) return nf(m[1]); const buy = f.st === "buy", r = run({ op: "supd", id: f.id, [buy ? "q" : "h"]: m[2] }, false);
-    return r.startsWith("บันทึก") ? `ตั้งจำนวน${buy ? "ที่ต้องซื้อ" : "ที่มีอยู่"} ${f.name} เป็น ${buy ? f.q + " " + f.un : f.h + " ชิ้น"} แล้ว` : r;
+    return r.startsWith("บันทึก") ? `ตั้งจำนวน${buy ? "ที่ต้องซื้อ" : "ที่มีอยู่"} ${f.name} เป็น ${buy ? f.q + " " + f.un : f.h + " " + cuOf(f)} แล้ว` : r;
   }
   if ((m = t.match(/^ซื้อแล้ว\s+(.+)$/))) { const f = sfind(s, m[1]); return f ? run({ op: "sbought", id: f.id, rec: true }) : nf(m[1]); }
-  if ((m = t.match(/^ราคา\s+(.+?)\s+(\d+(?:\.\d+)?)(?:\s*(ชิ้น|แพ็ค|แพค))?(?:\s+(\d{1,4}))?$/))) {
+  if ((m = t.match(/^ราคา\s+(.+?)\s+(\d+(?:\.\d+)?)(?:\s*(ชิ้น|ขวด|แพ็ค|แพค|กล่อง|หลอด))?(?:\s+(\d{1,4}))?$/))) {
     const f = sfind(s, m[1]); if (!f) return nf(m[1]);
-    const r = run({ op: "supd", id: f.id, p: m[2], un: m[3], pc: m[4] }, false); return r.startsWith("บันทึก") ? `ตั้งราคาปกติ ${f.name} ${fmtx(f.p)} บาท/${f.un}${perPc(f.p, f.pc)} แล้ว` + cmp(f) : r;
+    const r = run({ op: "supd", id: f.id, p: m[2], un: m[3], pc: m[4] }, false); return r.startsWith("บันทึก") ? `ตั้งราคาปกติ ${f.name} ${fmtx(f.p)} บาท/${f.un}${perPc(f.p, f.pc, cuOf(f))} แล้ว` + cmp(f) : r;
   }
-  if ((m = t.match(/^(?:โปรโมชั่น|โปร)\s+(.+?)\s+(\d+(?:\.\d+)?)(?:\s*(ชิ้น|แพ็ค|แพค))?(?:\s+(\d{1,4}))?$/))) {
+  if ((m = t.match(/^(?:โปรโมชั่น|โปร)\s+(.+?)\s+(\d+(?:\.\d+)?)(?:\s*(ชิ้น|ขวด|แพ็ค|แพค|กล่อง|หลอด))?(?:\s+(\d{1,4}))?$/))) {
     const f = sfind(s, m[1]); if (!f) return nf(m[1]);
     const r = run({ op: "supd", id: f.id, pr: m[2], un: m[3], prc: m[4] }, false);
-    return r.startsWith("บันทึก") ? (f.pr > 0 ? `ตั้งราคาโปร ${f.name} ${fmtx(f.pr)} บาท/${f.un}${perPc(f.pr, f.prc)} แล้ว (ใช้ราคาโปรคิดยอด)` + cmp(f) : `ยกเลิกราคาโปรของ ${f.name} แล้ว (กลับไปใช้ราคาปกติ)`) : r;
+    return r.startsWith("บันทึก") ? (f.pr > 0 ? `ตั้งราคาโปร ${f.name} ${fmtx(f.pr)} บาท/${f.un}${perPc(f.pr, f.prc, cuOf(f))} แล้ว (ใช้ราคาโปรคิดยอด)` + cmp(f) : `ยกเลิกราคาโปรของ ${f.name} แล้ว (กลับไปใช้ราคาปกติ)`) : r;
   }
   if ((m = t.match(/^ใช้ราคา(ปกติ|โปรโมชั่น|โปร)\s+(.+)$/))) {
     const f = sfind(s, m[2]); if (!f) return nf(m[2]); const promo = m[1] !== "ปกติ";
@@ -455,7 +458,7 @@ function stockCmd(u, t, now) {
   if ((m = t.match(/^เพิ่มของ\s+(.+)$/))) {
     let rest = m[1].trim(), g = "oth"; const gm = rest.match(/^(ห้องน้ำ|ครัว|อื่นๆ)\s+(.+)$/);
     if (gm) { g = { "ห้องน้ำ": "bath", "ครัว": "kit", "อื่นๆ": "oth" }[gm[1]]; rest = gm[2]; }
-    const pm = rest.match(/^(.+?)(?:\s+(\d+(?:\.\d+)?))?(?:\s*(ชิ้น|แพ็ค|แพค))?(?:\s+(\d{1,3}))?$/);
+    const pm = rest.match(/^(.+?)(?:\s+(\d+(?:\.\d+)?))?(?:\s*(ชิ้น|ขวด|แพ็ค|แพค|กล่อง|หลอด))?(?:\s+(\d{1,3}))?$/);
     return run({ op: "sadd", name: pm[1], g, p: pm[2], un: pm[3], q: pm[4], st: "buy" });
   }
   if ((m = t.match(/^ลบของ\s+(.+)$/))) { const f = sfind(s, m[1]); return f ? run({ op: "sdel", id: f.id }, false) : nf(m[1]); }
@@ -899,7 +902,7 @@ const HELP = `วิธีใช้
 • สรุปรายวัน — รายงานค่าใช้จ่ายเป็นรายการ + รวมยอด พร้อมส่งต่อ (สรุปรายวัน 19 / 19-21 / 19/11)
 • สรุปเดือนนี้ — สรุป 1 เดือน (เวร + ค่าใช้จ่าย + ยอดคงเหลือ/งบ)
 • ของเหลือ — สรุปของที่เหลือ แยก 🔴 ควรซื้อ (0–1) 🟡 ใกล้ซื้อ (2) 🟢 พอใช้ (3+) · เลือกดูเฉพาะกลุ่ม: ของเหลือ ควรซื้อ / ใกล้ซื้อ / พอใช้ / ชื่อของ · ต้องซื้อ = รายการซื้อพร้อมราคารวม · ของที่มี / ใช้ ไข่ 2 ลดจำนวน / เติม ไข่ 6 เพิ่มจำนวน
-• ของใช้ — ดูรายการ ต้องซื้อ / ยังมีอยู่ (หมด ไข่ 2 / ซื้อแล้ว ไข่ / ราคา ไข่ 120 แพ็ค 30 [30=ได้กี่ชิ้น] / โปร ไข่ 100 แพ็ค 30 / ใช้ราคาโปร ไข่ / เพิ่มของ ครัว น้ำตาล 30 / ยังมี ไข่ 12 / จำนวน ไข่ 3 / ลบของ ไข่)
+• ของใช้ — ดูรายการ ต้องซื้อ / ยังมีอยู่ (หมด ไข่ 2 / ซื้อแล้ว ไข่ / ราคา ไข่ 120 แพ็ค 30 [30=ได้กี่หน่วยนับ] / โปร ไข่ 100 แพ็ค 30 / ใช้ราคาโปร ไข่ / เพิ่มของ ครัว น้ำตาล 30 / ยังมี ไข่ 12 / จำนวน ไข่ 3 / หน่วยนับ น้ำ ขวด [ชิ้น ขวด แพ็ค กล่อง หลอด] / ลบของ ไข่)
 • ตาราง — ดูเวรเดือนนี้\n• ปฏิทิน — ขอลิงก์ปฏิทิน (บอทจะถามว่าจะใช้ ปฏิทินเวร หรือ ปฏิทินค่าใช้จ่าย)\n• ลิงก์ใหม่ — เปลี่ยนลิงก์ปฏิทิน
 • ลบ 16 — ล้างเวรวันที่ 16
 • ตั้งค่า — ดูค่าเวร

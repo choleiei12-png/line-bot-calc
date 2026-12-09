@@ -212,6 +212,10 @@ main section{animation:fadeUp .3s ease both}
 
 <section id="set" class="hide">
  <div id="lnkS"></div>
+ <div class="card" id="hcard"><h3>🏥 ค่าเวรตามโรงพยาบาล/วอร์ด</h3>
+  <p class="lbl" style="margin:0">ใส่ชื่อโรงพยาบาลและวอร์ด ถ้ามีคนเคยบันทึกไว้จะขึ้นค่าเวรให้กดใช้ ถ้ายังไม่มี ใส่ค่าเวรแล้วกดบันทึก คนถัดไปจะได้ไม่ต้องใส่เอง (ข้อมูลแชร์ให้ทุกคน ไม่มีชื่อคุณ)</p>
+  <div class="add"><input type="text" id="hh" list="hhl" maxlength="50" placeholder="โรงพยาบาล เช่น ศิริราช" autocomplete="off"><datalist id="hhl"></datalist><input type="text" id="hw" list="hwl" maxlength="50" placeholder="วอร์ด เช่น ICU" autocomplete="off"><datalist id="hwl"></datalist><button id="hgo">ค้นหา</button></div>
+  <div id="hres" style="margin-top:10px"></div></div>
  <div class="card"><h3>ประเภทเวรและค่าเวร</h3><div id="rates"></div>
   <h3 style="margin-top:14px">เพิ่มประเภทเวร</h3>
   <div class="add"><input type="text" id="tn" placeholder="ชื่อ เช่น เวรควบ"><input type="text" id="ts" placeholder="ตัวย่อ" style="width:70px;flex:none;min-width:0"><select id="tk"><option value="s">เวรปกติ</option><option value="o">OT</option><option value="x">วันหยุด</option></select><input type="number" id="tr" inputmode="numeric" placeholder="บาท"><input type="color" id="tc" value="#e0457b" aria-label="สี"><button id="tadd">เพิ่ม</button></div></div>
@@ -291,7 +295,7 @@ main section{animation:fadeUp .3s ease both}
 <div class="sheet" id="esheet"><div class="panel" style="max-height:88vh;overflow:auto"><h3 id="est"></h3><div id="elist"></div>
  <div class="add" style="margin-top:12px"><select id="ecat" style="flex:1;min-width:110px"></select><input type="number" id="eamt" inputmode="decimal" placeholder="บาท"></div>
  <p class="lbl" id="emealh" style="margin:4px 0 0"></p>
- <div class="add"><input type="text" id="enote" placeholder="เมนู/รายการ เช่น ข้าวมันไก่" maxlength="120"><button id="exadd">เพิ่ม</button></div>
+ <div class="add"><input type="text" id="enote" placeholder="เมนู/รายการ เช่น ข้าวมันไก่ หรือ เบี้ยเลี้ยง 6 คน (พี่เอ,พี่บี)" maxlength="120"><button id="exadd">เพิ่ม</button></div>
  <p class="lbl" id="emsg" style="color:#d33;margin:8px 0 0"></p>
  <button class="primary" id="edone" style="margin-top:12px">เสร็จ</button></div></div>
 <script>
@@ -376,7 +380,7 @@ async function setLink(on){
   catch(e){err(e.message&&e.message!=="Failed to fetch"?e.message:"เชื่อมต่อไม่ได้");return}
   if(D)await load(D.Y,D.M);if(E)await loadE(E.Y,E.M);if(E)E.link=on;if(D&&D.sum)D.sum.link=on;renderLnk();if(D&&D.sum)renderMain();if(E&&E.sum)renderE();toast(on?"เชื่อมปฏิทินแล้ว 🔗":"แยกปฏิทินแล้ว ✂️")}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-lnk]");if(b)setLink(b.dataset.lnk==="1")});
-function renderSettings(){renderLnk();
+function renderSettings(){renderLnk();hinit();
   $("expense").innerHTML=(D.expense||[]).length?D.expense.map(o=>`<div class="field"><span>${esc(o.name)}</span><span>${fmt(o.amt)} <button class="del" data-ed="${esc(o.name)}" aria-label="ลบ">×</button></span></div>`).join(""):'<p class="lbl">ยังไม่มีรายการ</p>';
   $("rates").innerHTML=D.types.map(t=>`<div class="field"><input type="color" data-c="${t.id}" value="${t.color}" aria-label="สี"><input type="text" data-n="${t.id}" value="${esc(t.name)}" style="flex:1;min-width:0">${t.kind==="x"?"":`<input type="number" inputmode="numeric" data-r="${t.id}" value="${t.rate}">`}<button class="del" data-td="${t.id}" aria-label="ลบ">×</button></div>`).join("");
   $("other").innerHTML=D.other.length?D.other.map(o=>`<div class="field"><span>${esc(o.name)}</span><span>${fmt(o.amt)} <button class="del" data-od="${esc(o.name)}" aria-label="ลบ">×</button></span></div>`).join(""):'<p class="lbl">ยังไม่มีรายการ</p>';
@@ -384,6 +388,34 @@ function renderSettings(){renderLnk();
 function chips(){const on=D.days[cur]||[];
   $("chips").innerHTML=D.types.map(t=>`<button class="chip${on.includes(t.id)?" on":""}" data-k="${t.id}">${esc(t.name)}<small>${t.kind==="x"?"วันหยุด":fmt(t.rate)+" บาท"}</small></button>`).join("")}
 async function act(a,b,full){if(busy)return null;busy=true;const r=await call(a,b);busy=false;if(r){renderMain();if(full)renderSettings();if(a!=="day")toast("บันทึกแล้ว ✓")}return r}
+
+// ===== ค่าเวรตามโรงพยาบาล/วอร์ด (ข้อมูลแชร์ร่วมกัน) =====
+const HKS=[["m","เช้า"],["a","บ่าย"],["n","ดึก"],["om","OT เช้า"],["oa","OT บ่าย"],["on","OT ดึก"]];
+const hline=r=>HKS.filter(([k])=>r[k]>0).map(([k,n])=>`${n} ${fmt(r[k])}`).join(" · ");
+let HQ={h:"",w:""};
+function hinit(){if(D&&D.hosp&&!hinit.d&&!$("hh").value&&!$("hw").value){hinit.d=1;$("hh").value=D.hosp.h;$("hw").value=D.hosp.w}}
+async function hq(h,w){try{const r=await fetch(`${API}/hosp?h=${encodeURIComponent(h||"")}&w=${encodeURIComponent(w||"")}`,{cache:"no-store"});const j=await r.json();if(!r.ok)throw new Error(j.error||"");return j}catch(e){toast(e.message&&e.message!=="Failed to fetch"?e.message:"เชื่อมต่อไม่ได้",true);return null}}
+function hfill(id,a){const dl=$(id);dl.textContent="";(a||[]).forEach(x=>{const o=document.createElement("option");o.value=x;dl.appendChild(o)})}
+async function hlist(){const j=await hq($("hh").value.trim(),"");if(j){hfill("hhl",j.hospitals);hfill("hwl",j.wards)}}
+function hform(){return `<div class="add" style="gap:6px">`+HKS.map(([k,n])=>`<label class="lbl" style="flex:1 1 30%;min-width:90px;margin:0">${n}<input type="number" inputmode="numeric" data-hr="${k}" placeholder="บาท" style="width:100%"></label>`).join("")+`</div><div class="add"><button class="sm" id="hmine">ดึงจากค่าเวรของฉัน</button><button id="hsv" data-use="0">💾 บันทึก</button><button id="hsu" data-use="1">💾 บันทึก+ใช้กับฉัน</button></div>`}
+async function hsearch(){
+  const h=$("hh").value.trim(),w=$("hw").value.trim();if(!h||!w){toast("กรอกชื่อโรงพยาบาลและวอร์ดก่อน",true);return}
+  HQ={h,w};const j=await hq(h,w);if(!j)return;hfill("hhl",j.hospitals);hfill("hwl",j.wards);
+  const box=$("hres"),f=j.found;
+  if(f)box.innerHTML=`<p class="lbl" style="margin:0 0 6px"><b>${esc(f.h)} · ${esc(f.w)}</b> ค่าเวรที่มีคนบันทึกไว้</p>`+f.v.map((x,i)=>`<div class="field"><span>แบบที่ ${i+1} · ยืนยัน ${x.n} คน<br><small>${esc(hline(x.r))}</small></span><button class="sm" data-hu="${f.e}.${x.vi}">✅ ใช้แบบนี้</button></div>`).join("")+`<button class="sm" data-hnew="1" style="margin-top:8px">✏️ ค่าไม่ตรง ใส่ค่าใหม่</button><div id="hnew"></div>`;
+  else box.innerHTML=`<p class="lbl" style="margin:0 0 6px">ยังไม่มีข้อมูลของ <b>${esc(h)} · ${esc(w)}</b> ใส่ค่าเวร (เฉพาะที่มี) แล้วกดบันทึก คนถัดไปจะเห็นค่านี้ทันที</p>`+hform();
+}
+$("hgo").onclick=hsearch;
+$("hw").onkeydown=$("hh").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();hsearch()}};
+$("hh").onfocus=hlist;$("hh").onchange=hlist;
+$("hres").onclick=async e=>{
+  const u=e.target.closest("[data-hu]"),n=e.target.closest("[data-hnew]"),m=e.target.closest("#hmine"),s=e.target.closest("[data-use]");
+  if(u){const[ei,vi]=u.dataset.hu.split(".").map(Number);const r=await act("hosp",{op:"use",e:ei,v:vi},true);if(r)$("hres").innerHTML=`<p class="lbl" style="margin:0">${esc(r.hospMsg||"ตั้งค่าแล้ว")}</p>`;return}
+  if(n){$("hnew").innerHTML=`<p class="lbl" style="margin:10px 0 0">ใส่ค่าเวรที่ถูกต้อง จะบันทึกเพิ่มเป็นอีกแบบ</p>`+hform();return}
+  if(m){document.querySelectorAll("[data-hr]").forEach(i=>{const t=tp(i.dataset.hr);i.value=t&&t.rate>0?t.rate:""});return}
+  if(s){const rates={};document.querySelectorAll("[data-hr]").forEach(i=>{if(+i.value>0)rates[i.dataset.hr]=+i.value});
+    const r=await act("hosp",{op:"save",h:HQ.h,w:HQ.w,rates,use:s.dataset.use==="1"},true);if(r)$("hres").innerHTML=`<p class="lbl" style="margin:0">${esc(r.hospMsg||"บันทึกแล้ว")}</p>`}
+};
 $("grid").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;cur=+b.dataset.d;document.querySelectorAll(".day.sel").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");$("st").textContent=`${cur} ${MN[D.M]} ${D.Y+543}`;chips();$("sheet").classList.add("show")};
 $("chips").onclick=async e=>{
   const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;let a=D.days[cur]||[];

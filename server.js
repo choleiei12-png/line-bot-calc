@@ -63,7 +63,7 @@ function calc(u, Y, M) {
 }
 function monthData(u, Y, M) {
   const days = {}; for (let d = 1; d <= dim(Y, M); d++) { const a = u.days[key(Y, M, d)]; if (a && a.length) days[d] = a; }
-  return { Y, M, days, other: u.other, expense: u.expense || [], me: u.name || "", sum: calc(u, Y, M), types: u.types.map(t => ({ id: t.id, name: t.name, short: t.short, kind: t.kind, rate: t.rate, color: color(t) })) };
+  return { Y, M, days, other: u.other, expense: u.expense || [], me: u.name || "", hosp: u.hosp || null, sum: calc(u, Y, M), types: u.types.map(t => ({ id: t.id, name: t.name, short: t.short, kind: t.kind, rate: t.rate, color: color(t) })) };
 }
 function parseDays(u, text, Y, M) {
   const names = []; u.types.forEach(t => [t.name, alias(t)].forEach(n => names.push([n.toLowerCase(), t.id])));
@@ -1026,7 +1026,7 @@ const HK = [["m", "เช้า"], ["a", "บ่าย"], ["n", "ดึก"], ["
 const hospFlow = new Map(), hospLog = new Map(); // uid -> { step: h|w|r|save, h, w, rates, t } (ไม่เก็บลงไฟล์) · uid -> [เวลาที่บันทึก]
 const HDB = () => DB["hosp:rates"] || (DB["hosp:rates"] = { list: [] });
 const hnorm = s => String(s || "").toLowerCase().replace(/โรงพยาบาล|รพ\.?|วอร์ด|ward|หอผู้ป่วย|หอ|[\s.\-_/,|]/g, "");
-const hclean = s => String(s || "").replace(/\s+/g, " ").trim().slice(0, 50);
+const hclean = s => String(s || "").replace(/[<>"`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 50);
 const hline = r => HK.filter(([k]) => r[k] > 0).map(([k, n]) => `${n} ${fmt(r[k])}`).join(" · ");
 const hfind = (h, w) => HDB().list.findIndex(e => e.hk === hnorm(h) && e.wk === hnorm(w));
 const HASKH = "ค่าเวรรายโรงพยาบาล 🏥\nพิมพ์ชื่อโรงพยาบาล (เช่น ศิริราช)\n\nพิมพ์รวดเดียวก็ได้: ค่าเวร ศิริราช / ICU\nพิมพ์ ยกเลิก เพื่อออก";
@@ -1066,14 +1066,14 @@ function hWard(id, h, w) {
   return { text: `🏥 ${h} · ${w}\nยังไม่มีข้อมูลค่าเวรของที่นี่ มาช่วยกันบันทึกไว้ให้คนถัดไปนะ\n\n${HEX}`, quick: [{ label: "ยกเลิก", data: "ยกเลิก" }] };
 }
 function hSave(u, id, fl, useIt) {
-  const now = Date.now(), log = (hospLog.get(id) || []).filter(x => now - x < 864e5); if (log.length >= 10) return "วันนี้บันทึกค่าเวรครบ 10 ครั้งแล้ว พรุ่งนี้ลองใหม่ได้เลย";
+  const now = Date.now(), log = (hospLog.get(id) || []).filter(x => now - x < 864e5); if (log.length >= 10) return { err: "วันนี้บันทึกค่าเวรครบ 10 ครั้งแล้ว พรุ่งนี้ลองใหม่ได้เลย" };
   const H = HDB(), hk = hnorm(fl.h), wk = hnorm(fl.w); let ei = hfind(fl.h, fl.w);
-  if (ei < 0) { if (H.list.length >= 5000) return "ฐานข้อมูลเต็มชั่วคราว ลองใหม่ภายหลัง"; H.list.push({ h: fl.h, w: fl.w, hk, wk, v: [] }); ei = H.list.length - 1; }
+  if (ei < 0) { if (H.list.length >= 5000) return { err: "ฐานข้อมูลเต็มชั่วคราว ลองใหม่ภายหลัง" }; H.list.push({ h: fl.h, w: fl.w, hk, wk, v: [] }); ei = H.list.length - 1; }
   const e = H.list[ei]; let vi = e.v.findIndex(v => HK.every(([k]) => (v.r[k] || 0) === (fl.rates[k] || 0)));
-  if (vi < 0) { if (e.v.length >= 10) return "ที่นี่มีค่าเวรหลายแบบแล้ว พิมพ์ ค่าเวร แล้วเลือกแบบที่ตรงกับของคุณได้เลย"; e.v.push({ r: { ...fl.rates }, n: 0, t: now }); vi = e.v.length - 1; }
+  if (vi < 0) { if (e.v.length >= 10) return { err: "ที่นี่มีค่าเวรหลายแบบแล้ว ลองค้นหาแล้วเลือกแบบที่ตรงกับของคุณได้เลย" }; e.v.push({ r: { ...fl.rates }, n: 0, t: now }); vi = e.v.length - 1; }
   hConfirm(u, ei, vi); u.hosp = { h: e.h, w: e.w }; log.push(now); hospLog.set(id, log); hospFlow.delete(id);
   const done = useIt ? hApply(u, fl.rates) : []; save();
-  return `บันทึกค่าเวร ${e.h} · ${e.w} แล้ว ✅\n${hline(fl.rates)}\nคนถัดไปที่เลือกวอร์ดนี้จะเห็นค่านี้ทันที (ข้อมูลแชร์ให้ทุกคน ไม่มีชื่อคุณ)` + (useIt ? `\n\nตั้งเป็นค่าเวรของคุณแล้ว: ${done.join(" · ")}` : "");
+  return { ok: `บันทึกค่าเวร ${e.h} · ${e.w} แล้ว ✅\n${hline(fl.rates)}\nคนถัดไปที่เลือกวอร์ดนี้จะเห็นค่านี้ทันที (ข้อมูลแชร์ให้ทุกคน ไม่มีชื่อคุณ)` + (useIt ? `\n\nตั้งเป็นค่าเวรของคุณแล้ว: ${done.join(" · ")}` : "") };
 }
 function hospCmd(u, id, t) {
   let m; const fl = hospFlow.get(id), live = !!fl && Date.now() - fl.t < 10 * 6e4; if (fl && !live) hospFlow.delete(id);
@@ -1084,7 +1084,7 @@ function hospCmd(u, id, t) {
     return `ตั้งค่าเวรตาม ${e.h} · ${e.w} แล้ว ✅\n${done.join(" · ")}\nดูค่าเวรทั้งหมดพิมพ์ ตั้งค่า (ปรับเองได้: ตั้งค่า เช้า 850)`;
   }
   if ((m = t.match(/^ค่าเวรใหม่\s+(\d+)$/))) { const e = HDB().list[+m[1]]; if (!e) return "ไม่พบข้อมูลนี้แล้ว พิมพ์ ค่าเวร เพื่อค้นใหม่"; hospFlow.set(id, { step: "r", h: e.h, w: e.w, t: Date.now() }); return { text: `🏥 ${e.h} · ${e.w}\nใส่ค่าเวรที่ถูกต้องของคุณ จะบันทึกเพิ่มเป็นอีกแบบ\n\n${HEX}`, quick: [{ label: "ยกเลิก", data: "ยกเลิก" }] }; }
-  if (t === "บันทึกค่าเวร" || t === "บันทึกและใช้ค่าเวร") { if (!live || fl.step !== "save") return "หมดเวลาแล้ว พิมพ์ ค่าเวร เพื่อเริ่มใหม่"; return hSave(u, id, fl, t === "บันทึกและใช้ค่าเวร"); }
+  if (t === "บันทึกค่าเวร" || t === "บันทึกและใช้ค่าเวร") { if (!live || fl.step !== "save") return "หมดเวลาแล้ว พิมพ์ ค่าเวร เพื่อเริ่มใหม่"; const r = hSave(u, id, fl, t === "บันทึกและใช้ค่าเวร"); return r.err || r.ok; }
   if ((m = t.match(/^ค่าเวร(?:\s+(.+))?$/))) {
     const arg = (m[1] || "").trim(); if (!arg) { hospFlow.set(id, { step: "h", t: Date.now() }); return { text: HASKH, quick: [{ label: "ยกเลิก", data: "ยกเลิก" }] }; }
     const p = arg.split(/\s*[\/|,]\s*/), w = hclean(p.slice(1).join(" "));
@@ -1234,6 +1234,11 @@ function api(req, res, t, act, url) {
     const q = url.searchParams, Y = q.has("y") ? +q.get("y") : now.Y, M = q.has("m") ? +q.get("m") : now.M;
     return send(200, teamData(u, Y, M >= 0 && M <= 11 ? M : now.M));
   }
+  if (act === "hosp" && req.method === "GET") { // ค้นค่าเวรตามโรงพยาบาล/วอร์ด (ข้อมูลแชร์ร่วมกัน)
+    const q = url.searchParams, L = HDB().list, h = hclean(q.get("h")), w = hclean(q.get("w")); let found = null;
+    if (hnorm(h) && hnorm(w)) { const i = hfind(h, w); if (i >= 0) { const e = L[i]; found = { e: i, h: e.h, w: e.w, v: e.v.map((v, vi) => ({ vi, r: v.r, n: v.n })).sort((a, b) => b.n - a.n).slice(0, 3) }; } }
+    return send(200, { hospitals: [...new Set(L.map(e => e.h))].slice(0, 500), wards: hnorm(h) ? L.filter(e => e.hk === hnorm(h)).map(e => e.w) : [], found, mine: u.hosp || null });
+  }
   if (act === "exp" && req.method === "GET") {
     const q = url.searchParams, Y = q.has("y") ? +q.get("y") : now.Y, M = q.has("m") ? +q.get("m") : now.M;
     if (!(M >= 0 && M <= 11) || !Number.isInteger(Y)) return send(400, { error: "bad month" });
@@ -1257,6 +1262,21 @@ function api(req, res, t, act, url) {
         if (ids.some(i => kd(i).kind === "x")) ids = ids.filter(i => kd(i).kind === "x").slice(0, 1);
         const k = key(Y, M, d); if (ids.length) u.days[k] = ids; else delete u.days[k];
         return done();
+      }
+      if (act === "hosp") {
+        const id = idOf(u), rates = {}; HK.forEach(([k]) => { const v = Math.round(+(b.rates && b.rates[k])); if (v > 0 && v <= 20000) rates[k] = v; });
+        if (b.op === "use") {
+          const ei = Math.floor(+b.e), vi = Math.floor(+b.v), e = HDB().list[ei], v = e && e.v[vi]; if (!v) return send(400, { error: "ไม่พบข้อมูลนี้แล้ว ลองค้นหาใหม่" });
+          hConfirm(u, ei, vi); u.hosp = { h: e.h, w: e.w }; const d = hApply(u, v.r);
+          return done({ hospMsg: `ตั้งค่าเวรตาม ${e.h} · ${e.w} แล้ว: ${d.join(" · ")}` });
+        }
+        if (b.op === "save") {
+          const h = hclean(b.h), w = hclean(b.w); if (!hnorm(h) || !hnorm(w)) return send(400, { error: "กรอกชื่อโรงพยาบาลและวอร์ดก่อน" });
+          if (!Object.keys(rates).length) return send(400, { error: "ใส่ค่าเวรอย่างน้อย 1 ช่อง" });
+          const r = hSave(u, id, { h, w, rates }, !!b.use); if (r.err) return send(400, { error: r.err });
+          return done({ hospMsg: r.ok });
+        }
+        return send(400, { error: "bad op" });
       }
       if (act === "type") {
         if (b.op === "add") {
@@ -1350,7 +1370,7 @@ if (require.main === module) {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
       res.end(fs.readFileSync(__dirname + "/calendar.html")); return;
     }
-    if ((m = url.pathname.match(/^\/api\/(\w+)\/(month|day|type|other|import|team|swap|exp)$/))) { api(req, res, m[1], m[2], url); return; }
+    if ((m = url.pathname.match(/^\/api\/(\w+)\/(month|day|type|other|import|team|swap|exp|hosp)$/))) { api(req, res, m[1], m[2], url); return; }
     if (req.method !== "POST") { res.end("shift bot ok"); return; }
     const chunks = []; req.on("data", c => chunks.push(c)); req.on("end", () => {
       const raw = Buffer.concat(chunks);

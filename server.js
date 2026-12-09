@@ -904,6 +904,7 @@ const HELP = `วิธีใช้
 • ลบ 16 — ล้างเวรวันที่ 16
 • ตั้งค่า — ดูค่าเวร
 • ตั้งค่า เช้า 850 — แก้ค่าเวร
+• ค่าเวร — ค้นค่าเวรตามโรงพยาบาล/วอร์ด (กดใช้ได้เลย) ถ้ายังไม่มีข้อมูล ใส่เองแล้วกดบันทึก คนถัดไปจะเห็น · พิมพ์รวดเดียว: ค่าเวร ศิริราช / ICU
 • เพิ่มเวร ควบ ค 1500 (ท้ายคำสั่งใส่ ot หรือ หยุด ได้)
 • ลบเวร ควบ
 • รายได้อื่น เงินเดือน 15000
@@ -1011,11 +1012,94 @@ function adminCmd(t, now) {
     return `${nm(x)} (${m[1].toUpperCase()})\n` + (s.state === "legacy" ? "ผู้ใช้เดิม ใช้งานได้ไม่จำกัด" : `แพ็กเกจ: ${x.sub.plan === "paid" ? "สมาชิก" : "ทดลอง"}\nเริ่ม ${dstr(x.sub.start)}\nหมด ${dstr(s.until)} (${s.state === "expired" ? "หมดอายุแล้ว" : "เหลือ " + s.days + " วัน"})`);
   }
   if (t === "ดูสมาชิก") {
-    const all = Object.values(DB), c = { trial: 0, paid: 0, expired: 0, legacy: 0 }; all.forEach(x => c[subState(x, now).state]++);
+    const all = Object.entries(DB).filter(([k]) => !/^(team|hosp):/.test(k)).map(([, v]) => v), c = { trial: 0, paid: 0, expired: 0, legacy: 0 }; all.forEach(x => c[subState(x, now).state]++);
     const soon = all.filter(x => { const s = subState(x, now); return (s.state === "trial" || s.state === "paid") && s.days <= 7; }), exp = all.filter(x => subState(x, now).state === "expired");
     return `👥 สมาชิก ${all.length} คน\nทดลอง ${c.trial} · สมาชิก ${c.paid} · หมดอายุ ${c.expired} · ผู้ใช้เดิม ${c.legacy}`
       + (soon.length ? `\n\n⏳ ใกล้หมด (≤7 วัน)\n` + soon.slice(0, 10).map(line).join("\n") : "") + (exp.length ? `\n\n⛔ หมดอายุแล้ว\n` + exp.slice(0, 10).map(line).join("\n") : "") + `\n\nต่ออายุ: ต่ออายุ รหัส 30`;
   }
+  return null;
+}
+// ===== ฐานข้อมูลค่าเวรรายโรงพยาบาล/วอร์ด (แชร์ร่วมกันทุกคน · ไม่เก็บว่าใครเป็นคนบันทึก) =====
+// ค้นด้วย: ค่าเวร → ชื่อโรงพยาบาล → ชื่อวอร์ด · มีข้อมูล = แสดงค่าเวรให้กดใช้ · ยังไม่มี = ใส่ค่าเวรแล้วกดบันทึก คนถัดไปจะเห็นเลย
+// เก็บใน DB["hosp:rates"] = { list: [{ h, w, hk, wk, v: [{ r: {m,a,n,om,oa,on}, n: จำนวนคนที่ยืนยัน, t }] }] } (เพิ่มอย่างเดียว ไม่ลบ ดัชนีจึงคงที่)
+const HK = [["m", "เช้า"], ["a", "บ่าย"], ["n", "ดึก"], ["om", "OT เช้า"], ["oa", "OT บ่าย"], ["on", "OT ดึก"]];
+const hospFlow = new Map(), hospLog = new Map(); // uid -> { step: h|w|r|save, h, w, rates, t } (ไม่เก็บลงไฟล์) · uid -> [เวลาที่บันทึก]
+const HDB = () => DB["hosp:rates"] || (DB["hosp:rates"] = { list: [] });
+const hnorm = s => String(s || "").toLowerCase().replace(/โรงพยาบาล|รพ\.?|วอร์ด|ward|หอผู้ป่วย|หอ|[\s.\-_/,|]/g, "");
+const hclean = s => String(s || "").replace(/\s+/g, " ").trim().slice(0, 50);
+const hline = r => HK.filter(([k]) => r[k] > 0).map(([k, n]) => `${n} ${fmt(r[k])}`).join(" · ");
+const hfind = (h, w) => HDB().list.findIndex(e => e.hk === hnorm(h) && e.wk === hnorm(w));
+const HASKH = "ค่าเวรรายโรงพยาบาล 🏥\nพิมพ์ชื่อโรงพยาบาล (เช่น ศิริราช)\n\nพิมพ์รวดเดียวก็ได้: ค่าเวร ศิริราช / ICU\nพิมพ์ ยกเลิก เพื่อออก";
+const HEX = "พิมพ์ค่าเวรของวอร์ดนี้ได้เลย เช่น\nเช้า 800 บ่าย 900 ดึก 1000\nมี OT ใส่ต่อท้ายได้ เช่น OT เช้า 700 OT บ่าย 900 OT ดึก 800\n(ใส่เฉพาะที่มี ไม่ต้องครบ)";
+function hparse(t) {
+  const r = {}, re = /(ot|โอที)?\s*(เช้า|บ่าย|ดึก)\s*[:=]?\s*(\d[\d,]*)/gi; let m;
+  while ((m = re.exec(t))) { const v = +m[3].replace(/,/g, ""); if (v > 0 && v <= 20000) r[(m[1] ? "o" : "") + { "เช้า": "m", "บ่าย": "a", "ดึก": "n" }[m[2]]] = v; }
+  return r;
+}
+function hApply(u, r) { // ตั้งค่าเวรของผู้ใช้ตามที่ให้มา (เฉพาะประเภทที่มีค่า)
+  const done = []; HK.forEach(([k, n]) => { const t = r[k] > 0 && u.types.find(x => x.id === k); if (t) { t.rate = r[k]; done.push(`${n} ${fmt(r[k])}`); } });
+  save(); return done;
+}
+function hConfirm(u, ei, vi) { // นับคนยืนยันต่อแบบ (1 คน 1 แบบ ถ้าเปลี่ยนแบบจะย้ายคะแนน)
+  const L = HDB().list, p = u.hospUse; if (p && p.e === ei && p.v === vi) return;
+  if (p) { const pv = L[p.e] && L[p.e].v[p.v]; if (pv && pv.n > 0) pv.n--; }
+  L[ei].v[vi].n++; u.hospUse = { e: ei, v: vi };
+}
+function hShow(idx) {
+  const e = HDB().list[idx], vs = e.v.map((v, i) => ({ v, i })).sort((a, b) => b.v.n - a.v.n).slice(0, 3);
+  return { text: `🏥 ${e.h} · ${e.w}\nค่าเวรที่มีคนบันทึกไว้:\n` + vs.map((x, j) => `\nแบบที่ ${j + 1} (ยืนยัน ${x.v.n} คน)\n${hline(x.v.r)}`).join("") + "\n\nตรงกับของคุณไหม? กดใช้ได้เลย ถ้าไม่ตรงกดใส่ค่าใหม่",
+    quick: vs.map((x, j) => ({ label: `✅ ใช้แบบ ${j + 1}`, data: `ใช้ค่าเวร ${idx}.${x.i}`, display: `ใช้ค่าเวรแบบ ${j + 1}` })).concat([{ label: "✏️ ใส่ค่าใหม่", data: `ค่าเวรใหม่ ${idx}`, display: "ค่าไม่ตรง ใส่ค่าใหม่" }]) };
+}
+function hHosp(id, h) {
+  const hk = hnorm(h); if (!hk) return "ชื่อโรงพยาบาลไม่ถูกต้อง พิมพ์ใหม่อีกครั้ง หรือพิมพ์ ยกเลิก";
+  const L = HDB().list, wards = L.filter(e => e.hk === hk).map(e => e.w), q = [{ label: "ยกเลิก", data: "ยกเลิก" }];
+  hospFlow.set(id, { step: "w", h, t: Date.now() });
+  if (wards.length) return { text: `🏥 ${h}\nมีวอร์ดที่บันทึกไว้แล้ว: ${wards.slice(0, 11).join(", ")}\nกดเลือก หรือพิมพ์ชื่อวอร์ดของคุณ`, quick: wards.slice(0, 11).map(w => ({ label: w.slice(0, 20), data: w, display: w })).concat(q) };
+  const sim = [...new Set(L.filter(e => e.hk !== hk && hk.length >= 3 && (e.hk.includes(hk) || hk.includes(e.hk))).map(e => e.h))].slice(0, 5);
+  return { text: `🏥 ${h}\nยังไม่มีโรงพยาบาลนี้ในระบบ${sim.length ? "\nหรือหมายถึง: " + sim.join(", ") + " ? (กดเลือกเพื่อใช้ข้อมูลร่วมกัน)" : ""}\n\nพิมพ์ชื่อวอร์ด (เช่น ICU, อายุรกรรมชาย) เพื่อบันทึกค่าเวรใหม่`,
+    quick: sim.map(x => ({ label: x.slice(0, 20), data: `ค่าเวร ${x}`, display: x })).concat(q) };
+}
+function hWard(id, h, w) {
+  if (!hnorm(h) || !hnorm(w)) return "ชื่อไม่ถูกต้อง พิมพ์ใหม่อีกครั้ง หรือพิมพ์ ยกเลิก";
+  const i = hfind(h, w); if (i >= 0) { hospFlow.delete(id); return hShow(i); }
+  hospFlow.set(id, { step: "r", h, w, t: Date.now() });
+  return { text: `🏥 ${h} · ${w}\nยังไม่มีข้อมูลค่าเวรของที่นี่ มาช่วยกันบันทึกไว้ให้คนถัดไปนะ\n\n${HEX}`, quick: [{ label: "ยกเลิก", data: "ยกเลิก" }] };
+}
+function hSave(u, id, fl, useIt) {
+  const now = Date.now(), log = (hospLog.get(id) || []).filter(x => now - x < 864e5); if (log.length >= 10) return "วันนี้บันทึกค่าเวรครบ 10 ครั้งแล้ว พรุ่งนี้ลองใหม่ได้เลย";
+  const H = HDB(), hk = hnorm(fl.h), wk = hnorm(fl.w); let ei = hfind(fl.h, fl.w);
+  if (ei < 0) { if (H.list.length >= 5000) return "ฐานข้อมูลเต็มชั่วคราว ลองใหม่ภายหลัง"; H.list.push({ h: fl.h, w: fl.w, hk, wk, v: [] }); ei = H.list.length - 1; }
+  const e = H.list[ei]; let vi = e.v.findIndex(v => HK.every(([k]) => (v.r[k] || 0) === (fl.rates[k] || 0)));
+  if (vi < 0) { if (e.v.length >= 10) return "ที่นี่มีค่าเวรหลายแบบแล้ว พิมพ์ ค่าเวร แล้วเลือกแบบที่ตรงกับของคุณได้เลย"; e.v.push({ r: { ...fl.rates }, n: 0, t: now }); vi = e.v.length - 1; }
+  hConfirm(u, ei, vi); u.hosp = { h: e.h, w: e.w }; log.push(now); hospLog.set(id, log); hospFlow.delete(id);
+  const done = useIt ? hApply(u, fl.rates) : []; save();
+  return `บันทึกค่าเวร ${e.h} · ${e.w} แล้ว ✅\n${hline(fl.rates)}\nคนถัดไปที่เลือกวอร์ดนี้จะเห็นค่านี้ทันที (ข้อมูลแชร์ให้ทุกคน ไม่มีชื่อคุณ)` + (useIt ? `\n\nตั้งเป็นค่าเวรของคุณแล้ว: ${done.join(" · ")}` : "");
+}
+function hospCmd(u, id, t) {
+  let m; const fl = hospFlow.get(id), live = !!fl && Date.now() - fl.t < 10 * 6e4; if (fl && !live) hospFlow.delete(id);
+  if (live && t === "ยกเลิก") { hospFlow.delete(id); return "ยกเลิกแล้ว"; }
+  if ((m = t.match(/^ใช้ค่าเวร\s+(\d+)\.(\d+)$/))) {
+    const e = HDB().list[+m[1]], v = e && e.v[+m[2]]; if (!v) return "ไม่พบข้อมูลนี้แล้ว พิมพ์ ค่าเวร เพื่อค้นใหม่";
+    hConfirm(u, +m[1], +m[2]); u.hosp = { h: e.h, w: e.w }; const done = hApply(u, v.r);
+    return `ตั้งค่าเวรตาม ${e.h} · ${e.w} แล้ว ✅\n${done.join(" · ")}\nดูค่าเวรทั้งหมดพิมพ์ ตั้งค่า (ปรับเองได้: ตั้งค่า เช้า 850)`;
+  }
+  if ((m = t.match(/^ค่าเวรใหม่\s+(\d+)$/))) { const e = HDB().list[+m[1]]; if (!e) return "ไม่พบข้อมูลนี้แล้ว พิมพ์ ค่าเวร เพื่อค้นใหม่"; hospFlow.set(id, { step: "r", h: e.h, w: e.w, t: Date.now() }); return { text: `🏥 ${e.h} · ${e.w}\nใส่ค่าเวรที่ถูกต้องของคุณ จะบันทึกเพิ่มเป็นอีกแบบ\n\n${HEX}`, quick: [{ label: "ยกเลิก", data: "ยกเลิก" }] }; }
+  if (t === "บันทึกค่าเวร" || t === "บันทึกและใช้ค่าเวร") { if (!live || fl.step !== "save") return "หมดเวลาแล้ว พิมพ์ ค่าเวร เพื่อเริ่มใหม่"; return hSave(u, id, fl, t === "บันทึกและใช้ค่าเวร"); }
+  if ((m = t.match(/^ค่าเวร(?:\s+(.+))?$/))) {
+    const arg = (m[1] || "").trim(); if (!arg) { hospFlow.set(id, { step: "h", t: Date.now() }); return { text: HASKH, quick: [{ label: "ยกเลิก", data: "ยกเลิก" }] }; }
+    const p = arg.split(/\s*[\/|,]\s*/), w = hclean(p.slice(1).join(" "));
+    return p.length >= 2 && hclean(p[0]) && w ? hWard(id, hclean(p[0]), w) : hHosp(id, hclean(arg));
+  }
+  if (live && !CMDW.test(t)) {
+    if (fl.step === "h") return hHosp(id, hclean(t));
+    if (fl.step === "w") return hWard(id, fl.h, hclean(t));
+    if (fl.step === "r" || fl.step === "save") {
+      const r = hparse(t); if (!Object.keys(r).length) return { text: `อ่านค่าเวรไม่ได้ ลองพิมพ์แบบนี้\n${HEX}`, quick: [{ label: "ยกเลิก", data: "ยกเลิก" }] };
+      hospFlow.set(id, { step: "save", h: fl.h, w: fl.w, rates: r, t: Date.now() });
+      return { text: `🏥 ${fl.h} · ${fl.w}\n${hline(r)}\n\nกดบันทึกเพื่อให้คนที่อยู่วอร์ดเดียวกันไม่ต้องใส่เอง (พิมพ์ค่าใหม่ทับได้ถ้าจะแก้)`,
+        quick: [{ label: "💾 บันทึก", data: "บันทึกค่าเวร" }, { label: "💾 บันทึก+ใช้กับฉัน", data: "บันทึกและใช้ค่าเวร", display: "บันทึกและใช้เป็นค่าเวรของฉัน" }, { label: "ยกเลิก", data: "ยกเลิก" }] };
+    }
+  } else if (live) hospFlow.delete(id);
   return null;
 }
 function handle(id, text, now = new Date(), base = "") {
@@ -1042,6 +1126,7 @@ function handle(id, text, now = new Date(), base = "") {
 function handleCore(id, text, now = new Date(), base = "") {
   const u = user(id), t = text.trim(), { Y, M } = bkk(now); let m;
   if (/^(ช่วยเหลือ|help|เมนู)$/i.test(t)) return { text: HELP, quick: [{ label: "📝 แจ้งปัญหา/สอบถาม", uri: SUPPORT_URL }] };
+  const hp = hospCmd(u, id, t); if (hp) return hp;
   const ak = asking.get(id);
   if (ak) {
     asking.delete(id);

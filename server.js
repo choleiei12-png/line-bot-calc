@@ -302,7 +302,7 @@ const lvOf = h => h == null ? "u" : h <= 1 ? "r" : h === 2 ? "y" : "g";   // 0-1
 const LVE = { r: "🔴 ควรซื้อ", y: "🟡 ใกล้ถึงเวลาซื้อ", g: "🟢 พอใช้", u: "⚪ ยังไม่ระบุจำนวน" };
 function boardText(u) {
   const s = stk(u), by = { r: [], y: [], g: [], u: [] }; s.items.forEach(i => by[lvOf(i.h)].push(i));
-  const it = i => `${i.name}${i.h == null ? "" : " " + i.h}${i.st === "buy" ? " 🛒" : ""}`;
+  const it = i => `${i.name}${i.h == null ? "" : " " + i.h + " " + cuOf(i)}${i.st === "buy" ? " 🛒" : ""}`;
   const sec = (k, e, t) => by[k].length ? `${e} ${t} (${by[k].length}): ${by[k].sort((a, b) => (a.h ?? 0) - (b.h ?? 0)).map(it).join(", ")}` : null;
   return "📦 ของใช้ในบ้าน — เหลืออะไรบ้าง\n" + [sec("r", "🔴", "ควรซื้อ เหลือ 0–1"), sec("y", "🟡", "ใกล้ถึงเวลาซื้อ เหลือ 2"), sec("g", "🟢", "พอใช้ เหลือ 3 ขึ้นไป"), sec("u", "⚪", "ยังไม่ระบุจำนวน")].filter(Boolean).join("\n")
     + "\n\n(🛒 = อยู่ในรายการซื้อแล้ว) ลดของ: ใช้ ไข่ 2 · เติมของ: เติม ไข่ 6 · ตั้งจำนวน: ยังมี ไข่ 12";

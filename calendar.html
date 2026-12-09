@@ -773,8 +773,9 @@ $("slist").onchange=async e=>{
   const q=s=>row.querySelector&&row.querySelector(s),cm=q(".cmp"),pms=q('[data-sf="pm"]');
   if(cm)cm.textContent=cmpTxt(it);if(pms)pms.value=it.pm;
   if(f==="un"&&row.querySelectorAll)row.querySelectorAll(".uq").forEach(x=>x.textContent=t.value);
-  if(f==="cu"&&row.querySelectorAll)row.querySelectorAll(".cuq").forEach(x=>x.textContent=t.value);
+  if(f==="cu"&&row.querySelectorAll){row.querySelectorAll(".cuq").forEach(x=>x.textContent=t.value);row.querySelectorAll(".uq").forEach(x=>x.textContent=it.un);const us=q('[data-sf="un"]');if(us)us.value=it.un}
 };
+$("scu").onchange=()=>{$("su").value=$("scu").value};
 $("sadd").onclick=async()=>{
   const st=$("sstat").value,r=await sact({op:"sadd",name:$("sn").value,g:$("sg").value,p:$("sp").value,ic:$("sic").value,pc:$("spc").value,pr:$("spr").value,prc:$("sprc").value,un:$("su").value,cu:$("scu").value,st,[st==="buy"?"q":"h"]:$("sq").value},true);
   if(r){$("sn").value=$("sp").value=$("spr").value=$("sic").value="";sicp();$("sq").value=$("spc").value=$("sprc").value="1";STAB=st;renderStock(true)}

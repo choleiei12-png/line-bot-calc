@@ -386,7 +386,7 @@ function stockOp(u, b, now) {
     if (b.prc !== undefined) it.prc = pcs(b.prc);
     if (b.pm !== undefined) it.pm = b.pm === "p" && it.pr > 0 ? "p" : "n";
     if (b.un !== undefined) it.un = un(b.un);
-    if (b.cu !== undefined) it.cu = un(b.cu);
+    if (b.cu !== undefined) { const old = cuOf(it); it.cu = un(b.cu); if (b.un === undefined && it.un === old) it.un = it.cu; } // หน่วยซื้อ (ต้องซื้อ/ราคา) ตามหน่วยนับ ถ้าเดิมเป็นหน่วยเดียวกัน
     if (b.q !== undefined) it.q = qy(b.q);
     if (b.ic !== undefined) it.ic = icv(b.ic);
     if (b.h !== undefined) it.h = (b.h === "" || b.h === null) ? null : hq(b.h);
@@ -433,7 +433,7 @@ function stockCmd(u, t, now) {
     const f = sfind(s, m[2]);
     return f ? run({ op: "sst", id: f.id, st: "buy", q: m[3], out: m[1] === "หมด" }) : run({ op: "sadd", name: m[2], st: "buy", q: m[3] || 1 }) + "\n(ใส่ราคาได้ เช่น ราคา " + m[2] + " 25 ชิ้น)";
   }
-  if ((m = t.match(/^หน่วย(?:นับ)?\s+(.+?)\s+(ชิ้น|ขวด|แพ็ค|แพค|กล่อง|หลอด)$/))) { const f = sfind(s, m[1]); if (!f) return nf(m[1]); run({ op: "supd", id: f.id, cu: m[2] }, false); return `${f.name}: นับเป็น ${cuOf(f)} แล้ว` + (f.h != null ? ` (มีอยู่ ${f.h} ${cuOf(f)})` : ""); }
+  if ((m = t.match(/^หน่วย(?:นับ)?\s+(.+?)\s+(ชิ้น|ขวด|แพ็ค|แพค|กล่อง|หลอด)$/))) { const f = sfind(s, m[1]); if (!f) return nf(m[1]); run({ op: "supd", id: f.id, cu: m[2] }, false); return `${f.name}: นับเป็น ${cuOf(f)} แล้ว` + (f.h != null ? ` (มีอยู่ ${f.h} ${cuOf(f)})` : "") + (f.un === cuOf(f) ? `\nต้องซื้อ/ราคา ใช้หน่วย ${f.un} ตามด้วย` : ""); }
   if ((m = t.match(/^ไอคอน\s+(.+?)(?:\s+(\S+))?$/))) { const f = sfind(s, m[1]); if (!f) return nf(m[1]); run({ op: "supd", id: f.id, ic: m[2] || "" }, false); return `${f.name}: ${m[2] ? "ตั้งไอคอนเป็น" : "ใช้ไอคอนอัตโนมัติ"} ${ico(f)}`; }
   if ((m = t.match(/^ยังมี\s+(.+?)(?:\s+(\d{1,4}))?$/))) { const f = sfind(s, m[1]); return f ? run({ op: "sst", id: f.id, st: "have", h: m[2] }) : nf(m[1]); }
   if ((m = t.match(/^จำนวน\s+(.+?)\s+(\d{1,4})$/))) {

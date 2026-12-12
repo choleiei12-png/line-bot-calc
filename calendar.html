@@ -147,6 +147,14 @@ button:active{transform:scale(.97)}
 .tabs{background:var(--soft);border-radius:16px;padding:4px}.tabs button{border-radius:12px;padding:10px 6px;font-weight:600;font-size:14px}.tabs button.on{box-shadow:var(--sh1)}
 .tabs.modes{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:12;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border:1px solid var(--line);box-shadow:var(--sh1);border-radius:18px;padding:5px}
 .tabs.modes button.on{background:linear-gradient(135deg,var(--hero1),var(--hero2));color:#fff;box-shadow:0 6px 16px var(--glow)}
+.tabs.modes button{display:flex;align-items:center;justify-content:center;gap:7px;text-align:left;line-height:1.2;padding:8px 6px;min-width:0}
+.tabs.modes .mi{font-size:20px;flex:none}
+.tabs.modes .mt{display:grid;font-size:13.5px;font-weight:700;min-width:0}
+.tabs.modes .mt small{font-size:10.5px;font-weight:500;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs.modes button[data-m=shift]:not(.on){color:#e8610f}
+.tabs.modes button[data-m=exp]:not(.on){color:#12a386}
+.tabs.modes button[data-m=shift].on{background:linear-gradient(135deg,#ff8a2a,#f0480a);box-shadow:0 6px 16px rgba(240,72,10,.30)}
+.tabs.modes button[data-m=exp].on{background:linear-gradient(135deg,#18c9a2,#0a8c75);box-shadow:0 6px 16px rgba(10,140,117,.32)}
 /* cards + type */
 .card{border:0;border-radius:var(--r);padding:18px;box-shadow:var(--sh1)}
 h3{font-size:17px;font-weight:700;letter-spacing:-.1px;margin-bottom:8px}
@@ -207,10 +215,11 @@ main section{animation:fadeUp .3s ease both}
 .icb{border:0;background:var(--soft);border-radius:12px;width:38px;height:38px;font-size:22px;margin-right:6px;vertical-align:middle;padding:0}
 </style></head><body><main>
 <div class="hero"><div class="hi" id="hicon"><svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><rect x="8" y="14" width="32" height="28" rx="8" fill="#fff"/><path d="M8 22a8 8 0 0 1 8-8h16a8 8 0 0 1 8 8v2H8z" fill="#ff7a8a"/><rect x="15" y="10" width="4" height="9" rx="2" fill="#8a5a44"/><rect x="29" y="10" width="4" height="9" rx="2" fill="#8a5a44"/><path d="M14 9c0-4 4-7 10-7s10 3 10 7c0 2-4 3-10 3S14 11 14 9z" fill="#fff" stroke="#ffc2cc" stroke-width="1.2"/><path d="M24 3.8v6M21 6.8h6" stroke="#ff4d6a" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="31" r="2.3" fill="#3b2a2a"/><circle cx="30" cy="31" r="2.3" fill="#3b2a2a"/><circle cx="18.8" cy="30.2" r=".8" fill="#fff"/><circle cx="30.8" cy="30.2" r=".8" fill="#fff"/><ellipse cx="13.5" cy="35.5" rx="3" ry="2" fill="#ffb3c1"/><ellipse cx="34.5" cy="35.5" rx="3" ry="2" fill="#ffb3c1"/><path d="M21 35c1.6 2 4.4 2 6 0" stroke="#3b2a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></div><div class="hs" id="hsticker"><svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><rect x="8" y="14" width="32" height="28" rx="8" fill="#fff"/><path d="M8 22a8 8 0 0 1 8-8h16a8 8 0 0 1 8 8v2H8z" fill="#ff7a8a"/><rect x="15" y="10" width="4" height="9" rx="2" fill="#8a5a44"/><rect x="29" y="10" width="4" height="9" rx="2" fill="#8a5a44"/><path d="M14 9c0-4 4-7 10-7s10 3 10 7c0 2-4 3-10 3S14 11 14 9z" fill="#fff" stroke="#ffc2cc" stroke-width="1.2"/><path d="M24 3.8v6M21 6.8h6" stroke="#ff4d6a" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="31" r="2.3" fill="#3b2a2a"/><circle cx="30" cy="31" r="2.3" fill="#3b2a2a"/><circle cx="18.8" cy="30.2" r=".8" fill="#fff"/><circle cx="30.8" cy="30.2" r=".8" fill="#fff"/><ellipse cx="13.5" cy="35.5" rx="3" ry="2" fill="#ffb3c1"/><ellipse cx="34.5" cy="35.5" rx="3" ry="2" fill="#ffb3c1"/><path d="M21 35c1.6 2 4.4 2 6 0" stroke="#3b2a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></div><div><b id="htitle">ตารางเวรพยาบาล</b><span id="hello">ยินดีต้อนรับสู่ตารางเวร</span><span class="hdate" id="hdate"></span></div><button class="hb" id="themeBtn" aria-label="เปลี่ยนธีม สว่าง/มืด">🌓</button></div>
+<div class="tabs modes" id="modes"><button class="on" data-m="shift"><span class="mi">🩺</span><span class="mt">ปฏิทินเวร<small>เวร · รายได้</small></span></button><button data-m="exp"><span class="mi">🐷</span><span class="mt">ปฏิทินค่าใช้จ่าย<small>จ่าย · งบ · ของใช้</small></span></button></div>
 <div class="streak" id="streak"></div>
 <div class="two"><button class="btn w" id="refresh">↻ รีเฟรชข้อมูล</button><button class="btn b" id="shareTop">💬 ส่งสรุปเข้า LINE</button></div>
 <div class="card per"><b>รายเดือน</b><div class="mn"><button class="ib" id="prev" aria-label="เดือนก่อน">‹</button><b id="mt">…</b><button class="ib" id="next" aria-label="เดือนถัดไป">›</button><button class="sm" id="today">วันนี้</button></div></div>
-<div class="tabs modes" id="modes"><button class="on" data-m="shift">ปฏิทินเวร</button><button data-m="exp">ปฏิทินค่าใช้จ่าย</button></div>
+
 <p id="err"></p>
 <div id="shiftApp">
 <section id="dash"><button class="mg" id="manage">✏️ จัดการกล่อง</button><div class="stats" id="stats"><div class="sk big"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></section>

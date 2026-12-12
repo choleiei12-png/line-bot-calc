@@ -117,6 +117,25 @@ button:active{transform:scale(.97)}
 .hero>*{position:relative;z-index:1}
 .hero .hi{width:56px;height:56px;border-radius:18px;background:rgba(255,255,255,.24);font-size:28px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 .hero b{font-size:21px;letter-spacing:-.2px;line-height:1.25}.hero span{display:block;font-size:13px;opacity:.95}
+.hero .hi{position:absolute;right:30px;bottom:-18px;width:132px;height:132px;border-radius:0;background:none;box-shadow:none;opacity:.38;transform:rotate(-8deg);z-index:0;pointer-events:none;display:block;font-size:0}
+.hero .hi svg{width:100%;height:100%;display:block}
+.hero .hs{width:56px;height:56px;border-radius:18px;background:rgba(255,255,255,.24);display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hero .hs svg{width:42px;height:42px;animation:hsf 3.2s ease-in-out infinite}
+.hero .hs.pop{animation:hsp .5s}
+@keyframes hsf{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes hsp{0%{transform:scale(1)}30%{transform:scale(1.22) rotate(-8deg)}60%{transform:scale(.94) rotate(6deg)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.hero .hs svg,.hero .hs.pop{animation:none}}
+.streak{background:var(--card);border-radius:22px;padding:12px 14px;margin-bottom:12px;box-shadow:var(--sh1)}
+.streak .sr{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.streak .sn{font-size:15px;color:var(--ink)}
+.streak .sl{font-size:12px;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--brand);font-weight:600;white-space:nowrap}
+.streak .sd{display:flex;justify-content:space-between;margin:10px 0 8px}
+.streak .sd i{font-style:normal;display:grid;justify-items:center;gap:3px;font-size:11px;color:var(--mute)}
+.streak .sd i b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:transparent;font-size:14px}
+.streak .sd i.on b{background:linear-gradient(135deg,var(--hero1),var(--hero2));color:#fff}
+.streak .sd i.today b{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--hero1)}
+.streak .sm{margin:0;font-size:13px;color:var(--mute);line-height:1.45}
+.streak .sg{display:block;margin-top:2px;font-size:12px}
 .hero .hdate{display:inline-block;margin-top:8px;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.22);font-size:12px;font-weight:500}
 .hero .hb{margin-left:auto;flex:none;width:42px;height:42px;border-radius:14px;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:19px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 /* quick actions + period */
@@ -187,7 +206,8 @@ main section{animation:fadeUp .3s ease both}
 .spre{white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.6;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 10px}
 .icb{border:0;background:var(--soft);border-radius:12px;width:38px;height:38px;font-size:22px;margin-right:6px;vertical-align:middle;padding:0}
 </style></head><body><main>
-<div class="hero"><div class="hi" id="hicon">📅</div><div><b id="htitle">ตารางเวรพยาบาล</b><span id="hello">ยินดีต้อนรับสู่ตารางเวร</span><span class="hdate" id="hdate"></span></div><button class="hb" id="themeBtn" aria-label="เปลี่ยนธีม สว่าง/มืด">🌓</button></div>
+<div class="hero"><div class="hi" id="hicon"><svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><rect x="8" y="14" width="32" height="28" rx="8" fill="#fff"/><path d="M8 22a8 8 0 0 1 8-8h16a8 8 0 0 1 8 8v2H8z" fill="#ff7a8a"/><rect x="15" y="10" width="4" height="9" rx="2" fill="#8a5a44"/><rect x="29" y="10" width="4" height="9" rx="2" fill="#8a5a44"/><path d="M14 9c0-4 4-7 10-7s10 3 10 7c0 2-4 3-10 3S14 11 14 9z" fill="#fff" stroke="#ffc2cc" stroke-width="1.2"/><path d="M24 3.8v6M21 6.8h6" stroke="#ff4d6a" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="31" r="2.3" fill="#3b2a2a"/><circle cx="30" cy="31" r="2.3" fill="#3b2a2a"/><circle cx="18.8" cy="30.2" r=".8" fill="#fff"/><circle cx="30.8" cy="30.2" r=".8" fill="#fff"/><ellipse cx="13.5" cy="35.5" rx="3" ry="2" fill="#ffb3c1"/><ellipse cx="34.5" cy="35.5" rx="3" ry="2" fill="#ffb3c1"/><path d="M21 35c1.6 2 4.4 2 6 0" stroke="#3b2a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></div><div class="hs" id="hsticker"><svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><rect x="8" y="14" width="32" height="28" rx="8" fill="#fff"/><path d="M8 22a8 8 0 0 1 8-8h16a8 8 0 0 1 8 8v2H8z" fill="#ff7a8a"/><rect x="15" y="10" width="4" height="9" rx="2" fill="#8a5a44"/><rect x="29" y="10" width="4" height="9" rx="2" fill="#8a5a44"/><path d="M14 9c0-4 4-7 10-7s10 3 10 7c0 2-4 3-10 3S14 11 14 9z" fill="#fff" stroke="#ffc2cc" stroke-width="1.2"/><path d="M24 3.8v6M21 6.8h6" stroke="#ff4d6a" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="31" r="2.3" fill="#3b2a2a"/><circle cx="30" cy="31" r="2.3" fill="#3b2a2a"/><circle cx="18.8" cy="30.2" r=".8" fill="#fff"/><circle cx="30.8" cy="30.2" r=".8" fill="#fff"/><ellipse cx="13.5" cy="35.5" rx="3" ry="2" fill="#ffb3c1"/><ellipse cx="34.5" cy="35.5" rx="3" ry="2" fill="#ffb3c1"/><path d="M21 35c1.6 2 4.4 2 6 0" stroke="#3b2a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></div><div><b id="htitle">ตารางเวรพยาบาล</b><span id="hello">ยินดีต้อนรับสู่ตารางเวร</span><span class="hdate" id="hdate"></span></div><button class="hb" id="themeBtn" aria-label="เปลี่ยนธีม สว่าง/มืด">🌓</button></div>
+<div class="streak" id="streak"></div>
 <div class="two"><button class="btn w" id="refresh">↻ รีเฟรชข้อมูล</button><button class="btn b" id="shareTop">💬 ส่งสรุปเข้า LINE</button></div>
 <div class="card per"><b>รายเดือน</b><div class="mn"><button class="ib" id="prev" aria-label="เดือนก่อน">‹</button><b id="mt">…</b><button class="ib" id="next" aria-label="เดือนถัดไป">›</button><button class="sm" id="today">วันนี้</button></div></div>
 <div class="tabs modes" id="modes"><button class="on" data-m="shift">ปฏิทินเวร</button><button data-m="exp">ปฏิทินค่าใช้จ่าย</button></div>
@@ -328,6 +348,7 @@ async function load(y,m){
   if(await call("month")){renderMain();if(!$("team").classList.contains("hide")&&!$("team").contains(document.activeElement))loadTeam();if(!$("set").contains(document.activeElement))renderSettings();if(cur&&$("sheet").classList.contains("show"))chips()}
 }
 const hid=(()=>{try{return new Set(JSON.parse(localStorage.getItem("hid")||"[]"))}catch(e){return new Set()}})();
+const HICO={shift:'<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><rect x="8" y="14" width="32" height="28" rx="8" fill="#fff"/><path d="M8 22a8 8 0 0 1 8-8h16a8 8 0 0 1 8 8v2H8z" fill="#ff7a8a"/><rect x="15" y="10" width="4" height="9" rx="2" fill="#8a5a44"/><rect x="29" y="10" width="4" height="9" rx="2" fill="#8a5a44"/><path d="M14 9c0-4 4-7 10-7s10 3 10 7c0 2-4 3-10 3S14 11 14 9z" fill="#fff" stroke="#ffc2cc" stroke-width="1.2"/><path d="M24 3.8v6M21 6.8h6" stroke="#ff4d6a" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="31" r="2.3" fill="#3b2a2a"/><circle cx="30" cy="31" r="2.3" fill="#3b2a2a"/><circle cx="18.8" cy="30.2" r=".8" fill="#fff"/><circle cx="30.8" cy="30.2" r=".8" fill="#fff"/><ellipse cx="13.5" cy="35.5" rx="3" ry="2" fill="#ffb3c1"/><ellipse cx="34.5" cy="35.5" rx="3" ry="2" fill="#ffb3c1"/><path d="M21 35c1.6 2 4.4 2 6 0" stroke="#3b2a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>',exp:'<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><circle cx="35" cy="9" r="7" fill="#ffd34d" stroke="#f0a800" stroke-width="1.6"/><text x="35" y="12.6" text-anchor="middle" font-size="9" font-weight="700" fill="#b87400" font-family="sans-serif">฿</text><ellipse cx="9" cy="19" rx="4.5" ry="5.5" fill="#ff9db5" transform="rotate(-20 9 19)"/><ellipse cx="33" cy="17" rx="4.5" ry="5.5" fill="#ff9db5" transform="rotate(20 33 17)"/><ellipse cx="22" cy="30" rx="16" ry="13.5" fill="#ffb6c9"/><rect x="14" y="15.5" width="11" height="3" rx="1.5" fill="#d9577a"/><rect x="13" y="40" width="5" height="5" rx="2" fill="#ff9db5"/><rect x="27" y="40" width="5" height="5" rx="2" fill="#ff9db5"/><ellipse cx="33" cy="31" rx="6" ry="4.6" fill="#ff8fab"/><circle cx="31.3" cy="31" r="1.2" fill="#c2415f"/><circle cx="34.9" cy="31" r="1.2" fill="#c2415f"/><circle cx="19" cy="27" r="2.2" fill="#3b2a2a"/><circle cx="19.8" cy="26.2" r=".8" fill="#fff"/><ellipse cx="14" cy="33" rx="2.8" ry="1.9" fill="#ff8fab"/><path d="M21 34c1.4 1.6 3.4 1.6 4.6 0" stroke="#3b2a2a" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>'};
 const EMO={m:"☀️",a:"🌇",n:"🌙",x:"🛌"};
 const btxt=(b,spent)=>b?(spent>b?`⚠ เกินงบ ${fx(spent-b)} บาท (งบ ${fx(b)})`:`งบ ${fx(b)} บาท · ยอดคงเหลือ ${fx(b-spent)} บาท`):"";
 function cards(){
@@ -634,7 +655,7 @@ function setMode(m){
   MODE=m;$("modes").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.m===m));
   const x=m==="exp";
   $("shiftApp").classList.toggle("hide",x);$("expApp").classList.toggle("hide",!x);$("snav").classList.toggle("hide",x);$("enav").classList.toggle("hide",!x);
-  $("htitle").textContent=x?"ปฏิทินค่าใช้จ่าย":"ตารางเวรพยาบาล";$("hicon").textContent=x?"🍽️":"📅";
+  $("htitle").textContent=x?"ปฏิทินค่าใช้จ่าย":"ตารางเวรพยาบาล";$("hicon").innerHTML=x?HICO.exp:HICO.shift;$("hsticker").innerHTML=x?HICO.exp:HICO.shift;renderStreak();
   $("hello").textContent=x?"บันทึกค่าอาหารและค่าใช้จ่ายรายวัน แยกตามประเภทและเมนู":(D&&D.me?`สวัสดี ${D.me} ยินดีต้อนรับสู่ตารางเวร`:"ยินดีต้อนรับสู่ตารางเวร");
   document.title=x?"ปฏิทินค่าใช้จ่าย":"ปฏิทินเวร";document.body.classList.toggle("m-exp",x);$("hdate").textContent=hdate();fabSync();
   try{const u=new URL(location.href);u.searchParams.set("v",m);history.replaceState(null,"",u)}catch{}
@@ -813,6 +834,36 @@ const ENTER={sn:"sadd",sp:"sadd",spc:"sadd",spr:"sadd",sprc:"sadd",sq:"sadd",eam
 document.addEventListener("keydown",e=>{const b=e.key==="Enter"&&e.target&&ENTER[e.target.id];if(b&&$(b)){e.preventDefault();$(b).click()}});
 window.addEventListener&&window.addEventListener("offline",()=>toast("ออฟไลน์อยู่ — ข้อมูลอาจไม่อัปเดต",true));
 window.addEventListener&&window.addEventListener("online",()=>{toast("กลับมาออนไลน์แล้ว ✓");if(MODE==="exp"){if(E)loadE(E.Y,E.M)}else if(D)load(D.Y,D.M)});
+// ---- เช็คอินรายวัน / สตรีค / ข้อความจากน้อง ----
+var CK=null;
+const HMSG={
+  shift:["วันนี้เหนื่อยแค่ไหน ก็ภูมิใจในตัวเองนะ 💪","ดื่มน้ำให้พอ พักสายตาบ้างนะ 💧","ก่อนเข้าเวร อย่าลืมกินข้าวนะ 🍙","วันออฟ ได้พักเต็มที่เลย 🛌","เวรหนักผ่านไปได้ เก่งมาก ✨","ยืดเส้นยืดสายสักนิด ขาจะได้ไม่ล้า 🧘","เช็กตารางเวรสัปดาห์หน้าหรือยัง? 📅"],
+  exp:["จดวันนี้ไว้ก่อน สิ้นเดือนจะขอบคุณตัวเอง 🐷","มื้อนี้จดหรือยังนะ? 🍱","ออมวันละนิด เดือนนี้ก็เหลือเพิ่ม 💰","วันไหนไม่ได้ใช้เงิน ก็เก่งมากแล้ว 🎉","ดูสรุปรายวันได้ที่แท็บรายวันนะ 🧾","เทียบกับงบเดือนนี้ดูหน่อยไหม? 📊","ของใช้ใกล้หมดหรือยัง ลองเช็กดู 🛒"]
+};
+const MILES=[3,7,14,30,60,100],WDS=["อา","จ","อ","พ","พฤ","ศ","ส"];
+const dk=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function ckin(){
+  let a=[];try{a=JSON.parse(localStorage.getItem("visits")||"[]")}catch(e){}
+  if(!Array.isArray(a))a=[];
+  const t=dk(new Date());let fresh=false;
+  if(!a.includes(t)){a.push(t);fresh=true;a=a.slice(-120);try{localStorage.setItem("visits",JSON.stringify(a))}catch(e){}}
+  return{a,fresh};
+}
+function streakN(){const s=new Set(CK.a),d=new Date();let n=0;while(s.has(dk(d))){n++;d.setDate(d.getDate()-1)}return n}
+function renderStreak(){
+  const el=$("streak");if(!el||!CK)return;
+  const s=new Set(CK.a),n=streakN(),nx=MILES.find(x=>x>n);
+  const lv=n>=30?"👑 ตำนาน":n>=14?"🏅 มือโปร":n>=7?"⭐ ขยัน":n>=3?"🌱 เริ่มติดนิสัย":"🐣 น้องใหม่";
+  const dots=[0,1,2,3,4,5,6].map(i=>{const d=new Date();d.setDate(d.getDate()-(6-i));return `<i class="${s.has(dk(d))?"on":""}${i===6?" today":""}"><b>✓</b>${WDS[d.getDay()]}</i>`}).join("");
+  const l=HMSG[MODE==="exp"?"exp":"shift"],day=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+  el.innerHTML=`<div class="sr"><b class="sn">🔥 เข้ามาต่อเนื่อง ${n} วัน</b><span class="sl">${lv}</span></div><div class="sd">${dots}</div><p class="sm">${l[day%l.length]}${nx?`<span class="sg">เป้าถัดไป ${nx} วัน · อีก ${nx-n} วัน</span>`:""}</p>`;
+}
+$("hsticker").onclick=()=>{
+  const l=HMSG[MODE==="exp"?"exp":"shift"],e=$("hsticker");
+  e.classList.remove("pop");void e.offsetWidth;e.classList.add("pop");vib(15);toast(l[Math.floor(Math.random()*l.length)]);
+};
+CK=ckin();
 applyTheme();
 setMode(new URLSearchParams(location.search).get("v")==="exp"?"exp":"shift");
+if(CK&&CK.fresh){const n=streakN();if(MILES.includes(n))toast("🎉 ครบ "+n+" วันติดต่อกันแล้ว!");else if(n>1)toast("🔥 ติดต่อกัน "+n+" วันแล้ว");}
 </script></body></html>

@@ -243,6 +243,37 @@ function shiftCard(u, Y, M, ds, o = {}) {
       { type: "text", text: "🗓", size: "4xl", flex: 0, gravity: "center" }] },
     body: { type: "box", layout: "vertical", spacing: "md", paddingAll: "18px", contents: body } } };
 }
+// ===== การ์ดสรุป (LINE Flex) — แปลงข้อความสรุปเป็นกรอบหน้าตาเดียวกับการ์ด "จดสำเร็จ" =====
+function sumCard(text) {
+  const L = String(text).trim().split("\n"); if (L.length < 2) return text; // ข้อความบรรทัดเดียว (เช่น แจ้งข้อผิดพลาด) ส่งแบบเดิม
+  const title = L.shift().trim().slice(0, 100), INK = "#1F2A44", MUTE = "#6B7280";
+  const txt = (t, o = {}) => Object.assign({ type: "text", text: t, size: "sm", color: INK, wrap: true }, o);
+  const pair = (a, b, o = {}, bo = {}) => ({ type: "box", layout: "horizontal", spacing: "md", contents: [txt(a, Object.assign({ flex: 1 }, o)), txt(b, Object.assign({ flex: 0, align: "end", weight: "bold", color: PINK, wrap: false }, bo))] });
+  const rows = []; let gap = false;
+  for (const raw of L) {
+    const line = raw.trim(); if (!line) { gap = rows.length > 0; continue; }
+    if (gap) { rows.push({ type: "separator", margin: "md", color: "#D9DCE3" }); gap = false; }
+    const warn = line.includes("⚠") ? { color: "#E5484D", weight: "bold" } : {};
+    const sub = /^([•\-☐]|\d+\.\s)/.test(line);
+    let m;
+    if (sub && (m = line.match(/^(.+?)\s+(\d[\d,]*(?:\.\d+)?(?:\s*บาท)?)$/))) rows.push(pair(m[1], m[2], { color: MUTE }, { color: INK, weight: "regular" }));
+    else if (!sub && (m = line.match(/^(รวม[^\d=:]*?)\s+(\d[\d,.]*\s*บาท)$/))) rows.push(pair(m[1], m[2], { weight: "bold", size: "md" }, { size: "lg" }));
+    else if (!sub && (m = line.match(/^(.{1,40}?)(?::| —)\s+(.{1,20})$/))) rows.push(pair(m[1], m[2], warn, warn.color ? warn : {}));
+    else rows.push(txt(line, sub ? Object.assign({ color: MUTE }, warn) : warn));
+  }
+  const icon = /ของ|ซื้อ/.test(title) ? "📦" : /เวร/.test(title) ? "🗓" : /จ่าย|ยอดเงิน/.test(title) ? "💰" : "📊";
+  const PER = 50, pages = [];
+  for (let i = 0; i < rows.length; i += PER) pages.push(rows.slice(i, i + PER));
+  const bubbles = pages.map((p, i) => ({ type: "bubble", size: "mega",
+    header: { type: "box", layout: "horizontal", backgroundColor: "#FBF3E1", paddingAll: "18px", alignItems: "center", spacing: "md", contents: [
+      txt(title + (pages.length > 1 ? ` (${i + 1}/${pages.length})` : ""), { weight: "bold", size: "lg", flex: 1 }), txt(icon, { size: "3xl", flex: 0, wrap: false })] },
+    body: { type: "box", layout: "vertical", spacing: "sm", paddingAll: "18px", contents: p } }));
+  const flex = bubbles.length > 1 ? { type: "carousel", contents: bubbles } : bubbles[0];
+  // LINE จำกัดขนาดการ์ด — ถ้ายาวเกินให้ส่งเป็นข้อความธรรมดาแทน (ส่งไม่หาย)
+  if (bubbles.length > 12 || bubbles.some(b => Buffer.byteLength(JSON.stringify(b)) > 29000) || Buffer.byteLength(JSON.stringify(flex)) > 49000) return text;
+  return { alt: title, flex, text };
+}
+const sentAt = new Map(); // กันกดส่งการ์ดจากหน้าเว็บรัวๆ (ข้อความ push มีโควตา)
 function expMonth(e, Y, M) {
   const by = {}, days = {}, menus = {}, zero = []; let total = 0, n = 0;
   for (let d = 1; d <= dim(Y, M); d++) {
@@ -415,13 +446,13 @@ function stockCmd(u, t, now) {
   const run = (b, f) => { const r = stockOp(u, b, now); if (!r.err) save(); return r.err || r.ok + (f === false ? "" : `\nต้องซื้อรวม ${s.items.filter(i => i.st === "buy").length} รายการ ประมาณ ${fmtx(buyTotal(s))} บาท`); };
   const nf = n => `ไม่พบ "${n}" ในรายการของใช้ (พิมพ์ ของใช้ เพื่อดูรายการ)`;
   const cmp = f => f.p > 0 && f.pr > 0 ? `\nเทียบต่อ${cuOf(f)}: ปกติ ${fmtx(f.p / (f.pc || 1))} · โปร ${fmtx(f.pr / (f.prc || 1))} บาท (${f.pr / (f.prc || 1) < f.p / (f.pc || 1) ? "โปรถูกกว่า" : "ปกติถูกกว่า หรือเท่ากัน"})` : "";
-  if (t === "ของใช้") return stockText(u);
-  if (/^(ต้องซื้อ|ของที่ต้องซื้อ|รายการซื้อ)$/.test(t)) return sumStock(u, { view: "back", tab: "buy" }, now) || "🛒 ไม่มีของที่ต้องซื้อตอนนี้ 🎉";
-  if (/^(ของที่มี|ของมี|ของที่ยังมี)$/.test(t)) return sumStock(u, { view: "back", tab: "have" }, now) || "ยังไม่มีรายการของที่ยังมีอยู่";
+  if (t === "ของใช้") return sumCard(stockText(u));
+  if (/^(ต้องซื้อ|ของที่ต้องซื้อ|รายการซื้อ)$/.test(t)) return sumCard(sumStock(u, { view: "back", tab: "buy" }, now) || "🛒 ไม่มีของที่ต้องซื้อตอนนี้ 🎉");
+  if (/^(ของที่มี|ของมี|ของที่ยังมี)$/.test(t)) return sumCard(sumStock(u, { view: "back", tab: "have" }, now) || "ยังไม่มีรายการของที่ยังมีอยู่");
   if ((m = t.match(/^(?:ของเหลือ|เช็คของ|ตารางของใช้)(?:\s+(.+))?$/))) {
     const a = (m[1] || "").trim(), F = { "ควรซื้อ": "r", "แดง": "r", "ใกล้ซื้อ": "y", "ใกล้หมด": "y", "เหลือง": "y", "พอใช้": "g", "เขียว": "g", "ยังไม่ระบุ": "u", "เทา": "u", "ทั้งหมด": "all", "": "all" };
     const o = a in F ? { view: "front", f: F[a] } : { view: "front", f: "all", q: a };
-    return sumStock(u, o, now) || (a in F && a ? `ไม่มีของในกลุ่ม "${a}" ตอนนี้` : `ไม่พบ "${a}" ในรายการของใช้`);
+    return sumCard(sumStock(u, o, now) || (a in F && a ? `ไม่มีของในกลุ่ม "${a}" ตอนนี้` : `ไม่พบ "${a}" ในรายการของใช้`));
   }
   if ((m = t.match(/^(ใช้|เติม)\s+(.+?)(?:\s+(\d{1,4}))?$/))) {
     const f = sfind(s, m[2]); if (!f) return nf(m[2]);
@@ -703,7 +734,7 @@ function expCmd(u, text, now, uid) {
   if (t === "รายรับ") return balText(u, Y, M);
   if (/^(?:เชื่อม|ผูก)(?:ปฏิทิน|ปฏิทินค่าใช้จ่าย)$/.test(t)) { ex(u).link = true; save(); return "เชื่อมปฏิทินเวรกับปฏิทินค่าใช้จ่ายแล้ว 🔗\n• ยอดคงเหลือ = รายได้เวร + รายรับเพิ่มเติม − (รายจ่ายประจำ + ค่าใช้จ่ายจากปฏิทิน)\n• ปฏิทินเวรจะเห็นค่าใช้จ่ายและงบ\n\nพิมพ์ แยกปฏิทิน เพื่อแยกกลับ"; }
   if (/^(?:แยก|ไม่เชื่อม)(?:ปฏิทิน|ปฏิทินค่าใช้จ่าย)$/.test(t)) { ex(u).link = false; save(); return "แยกปฏิทินเวรกับปฏิทินค่าใช้จ่ายแล้ว ✂️\n• ปฏิทินเวร: รายได้เวร − รายจ่ายประจำ\n• ปฏิทินค่าใช้จ่าย: รายรับที่ใส่เอง (รายรับ 500 โบนัส) − ค่าใช้จ่ายในปฏิทิน\n\nพิมพ์ เชื่อมปฏิทิน เพื่อรวมกลับ (ข้อมูลที่จดไว้ไม่หาย)"; }
-  if ((m = t.match(/^(?:ยอดเงิน|ยอดคงเหลือ)\s*(\d{1,2})?$/))) { const mo = m[1] ? +m[1] - 1 : M; return mo < 0 || mo > 11 ? "เดือนต้องเป็น 1–12" : balText(u, Y, mo); }
+  if ((m = t.match(/^(?:ยอดเงิน|ยอดคงเหลือ)\s*(\d{1,2})?$/))) { const mo = m[1] ? +m[1] - 1 : M; return mo < 0 || mo > 11 ? "เดือนต้องเป็น 1–12" : sumCard(balText(u, Y, mo)); }
   if ((m = t.match(/^(?:ไม่จ่าย|ไม่มีค่าใช้จ่าย)(?:\s+(.+))?$/))) {
     const e = ex(u), keys = m[1] ? parseDayArgs(m[1].trim(), Y, M) : [key(Y, M, bkk(now).D)];
     if (!keys) return "รูปแบบวันที่ไม่ถูกต้อง ตัวอย่าง: ไม่จ่าย / ไม่จ่าย 16 / ไม่จ่าย 16-18 / ไม่จ่าย 16/11";
@@ -713,8 +744,8 @@ function expCmd(u, text, now, uid) {
     const L = a => a.length <= 5 ? a.map(fd).join(", ") : `${a.length} วัน`;
     return (ok.length ? `บันทึก "ไม่มีค่าใช้จ่าย" (ยอด 0 บาท) ${L(ok)}` : "ไม่ได้บันทึก") + (skip.length ? `\n${L(skip)} มีรายการจ่ายอยู่แล้ว (ถ้าจะล้างให้พิมพ์ ลบจ่าย วันที่)` : "");
   }
-  if ((m = t.match(/^(?:สรุปจ่าย|สรุปค่าใช้จ่าย|ค่าใช้จ่าย)\s*(\d{1,2})?$/))) { const mo = m[1] ? +m[1] - 1 : M; return mo < 0 || mo > 11 ? "เดือนต้องเป็น 1–12" : expSummary(u, Y, mo); }
-  if ((m = t.match(/^(?:รายการจ่าย|สรุปวัน)(?:\s+(.+))?$/))) return expRange(u, now, m[1]);
+  if ((m = t.match(/^(?:สรุปจ่าย|สรุปค่าใช้จ่าย|ค่าใช้จ่าย)\s*(\d{1,2})?$/))) { const mo = m[1] ? +m[1] - 1 : M; return mo < 0 || mo > 11 ? "เดือนต้องเป็น 1–12" : sumCard(expSummary(u, Y, mo)); }
+  if ((m = t.match(/^(?:รายการจ่าย|สรุปวัน)(?:\s+(.+))?$/))) return sumCard(expRange(u, now, m[1]));
   if ((m = t.match(/^ลบจ่าย\s+(\d{1,2}(?:\/\d{1,2})?)(?:\s+(\d+))?$/))) {
     const e = ex(u), k = dkey(m[1], now); if (!k) return "วันที่ไม่ถูกต้อง";
     const l = e.items[k] || [];
@@ -887,9 +918,10 @@ async function profileName(id) {
 }
 async function push(to, text) {
   try {
-    const r = await fetch("https://api.line.me/v2/bot/message/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOKEN }, body: JSON.stringify({ to, messages: [{ type: "text", text: text.slice(0, 4900) }] }) });
+    const r = await fetch("https://api.line.me/v2/bot/message/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOKEN }, body: JSON.stringify({ to, messages: [lineMsg(text)] }) });
     if (!r.ok) console.error("push failed", r.status, await r.text());
-  } catch (e) { console.error("push error", e.message); }
+    return r.ok;
+  } catch (e) { console.error("push error", e.message); return false; }
 }
 // ===== แจ้งปัญหา / สอบถาม: ลิงก์ Google Form (เปลี่ยนได้ด้วย env SUPPORT_URL) =====
 const VISION_KEY = process.env.ANTHROPIC_API_KEY || "", VISION_MODEL = process.env.VISION_MODEL || "claude-sonnet-5-5", IMG_LIMIT = +process.env.IMG_LIMIT || 30; // อ่านรูปใบเสร็จ/สลิป: ตั้ง ANTHROPIC_API_KEY เพื่อเปิดใช้ · จำกัดรูปต่อคนต่อวัน
@@ -1115,18 +1147,18 @@ function handleCore(id, text, now = new Date(), base = "") {
     if (Date.now() - ak.t < 10 * 6e4) {
       const isShift = /^(1|เวร|ปฏิทินเวร|สรุปเวร)$/.test(t), isExp = /^(2|ค่าใช้จ่าย|จ่าย|อาหาร|ปฏิทินค่าใช้จ่าย|ปฏิทินจ่าย|สรุปค่าใช้จ่าย|สรุปจ่าย)$/.test(t);
       if (isShift || isExp) {
-        if (ak.kind === "sum") return isExp ? expSummary(u, Y, ak.mo) : shiftSummary(u, Y, ak.mo);
+        if (ak.kind === "sum") return sumCard(isExp ? expSummary(u, Y, ak.mo) : shiftSummary(u, Y, ak.mo));
         return calReply(u, base, isExp ? "exp" : "shift");
       }
     }
   }
-  const rp = reportCmd(u, t, now); if (rp) return rp;
+  const rp = reportCmd(u, t, now); if (rp) return sumCard(rp);
   const sk = stockCmd(u, t, now); if (sk) return sk;
-  if (t === "สรุปวันนี้") return daySummary(u, now);
-  if (t === "สรุปเดือนนี้") return monthSummary(u, Y, M);
+  if (t === "สรุปวันนี้") return sumCard(daySummary(u, now));
+  if (t === "สรุปเดือนนี้") return sumCard(monthSummary(u, Y, M));
   if ((m = t.match(/^สรุป(เวร)?\s*(\d{1,2})?$/))) {
     const mo = m[2] ? +m[2] - 1 : M; if (mo < 0 || mo > 11) return "เดือนต้องเป็น 1–12";
-    if (m[1]) return shiftSummary(u, Y, mo);
+    if (m[1]) return sumCard(shiftSummary(u, Y, mo));
     asking.set(id, { t: Date.now(), kind: "sum", mo }); return ASKSUM;
   }
   if (t === "ปฏิทิน" || t === "ลิงก์ใหม่") {
@@ -1138,7 +1170,7 @@ function handleCore(id, text, now = new Date(), base = "") {
   if (/^ปฏิทิน(ค่าใช้จ่าย|จ่าย)$/.test(t)) return calReply(u, base, "exp");
   if (t === "ตาราง") {
     const L = []; for (let d = 1; d <= dim(Y, M); d++) { const a = (u.days[key(Y, M, d)] || []).map(i => u.types.find(x => x.id === i)).filter(Boolean); if (a.length) L.push(d + " " + a.map(alias).join(" ")); }
-    return `ตารางเวร ${MN[M]} ${Y + 543}\n` + (L.join("\n") || "ยังไม่มีเวร พิมพ์เช่น 16 เช้า");
+    return sumCard(`ตารางเวร ${MN[M]} ${Y + 543}\n` + (L.join("\n") || "ยังไม่มีเวร พิมพ์เช่น 16 เช้า"));
   }
   if (t === "ตั้งค่า") return "ค่าเวร\n" + u.types.filter(x => x.kind !== "x").map(x => `${x.name}: ${fmt(x.rate)} บาท`).join("\n") + "\n\nรายได้อื่น\n" + (u.other.map(o => `${o.name}: ${fmt(o.amt)}`).join("\n") || "-");
   if ((m = t.match(/^ตั้งค่า\s+(.+?)\s+(\d+)$/))) { const x = find(u, m[1]); if (!x || x.kind === "x") return `ไม่พบเวร "${m[1]}"`; x.rate = +m[2]; save(); return `ตั้งค่า ${x.name} เป็น ${fmt(x.rate)} บาท`; }
@@ -1238,6 +1270,13 @@ function api(req, res, t, act, url) {
       const y = +b.y, m = +b.m, [Y, M] = Number.isInteger(y) && m >= 0 && m <= 11 ? [y, m] : [now.Y, now.M];
       const strip = id => Object.keys(u.days).forEach(k => { u.days[k] = u.days[k].filter(i => i !== id); if (!u.days[k].length) delete u.days[k]; });
       const done = extra => { save(); send(200, Object.assign(monthData(u, Y, M), extra)); };
+      if (act === "send") { // ปุ่มบนหน้าเว็บ: ส่งสรุปเป็นการ์ดเข้าแชทบอทของตัวเอง
+        const text = str(b.text, 8000), to = idOf(u); if (!text) return send(400, { error: "ไม่มีข้อความให้ส่ง" });
+        if (Date.now() - (sentAt.get(to) || 0) < 10000) return send(429, { error: "เพิ่งส่งไป รอ 10 วินาทีแล้วลองใหม่" });
+        sentAt.set(to, Date.now());
+        push(to, sumCard(text)).then(ok => { if (!ok) sentAt.delete(to); send(ok ? 200 : 502, ok ? { ok: true } : { error: "ส่งเข้าแชทไม่สำเร็จ (โควตาข้อความ LINE อาจเต็ม)" }); });
+        return;
+      }
       if (act === "day") {
         const d = +b.d; if (!(d >= 1 && d <= dim(Y, M))) return send(400, { error: "bad date" });
         let ids = [...new Set((b.ids || []).filter(kd))];
@@ -1354,7 +1393,7 @@ if (require.main === module) {
           _t = `${_d.getUTCDate()} ${["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."][_d.getUTCMonth()]} ${_d.getUTCFullYear() + 543} ${_p(_d.getUTCHours())}:${_p(_d.getUTCMinutes())} น.`;
         res.end(fs.readFileSync(_f, "utf8").replace("{{UPDATED}}", _t)); return; }
     }
-    if ((m = url.pathname.match(/^\/api\/(\w+)\/(month|day|type|other|import|team|swap|exp|hosp)$/))) { api(req, res, m[1], m[2], url); return; }
+    if ((m = url.pathname.match(/^\/api\/(\w+)\/(month|day|type|other|import|team|swap|exp|hosp|send)$/))) { api(req, res, m[1], m[2], url); return; }
     if (req.method !== "POST") { res.end("shift bot ok"); return; }
     const chunks = []; req.on("data", c => chunks.push(c)); req.on("end", () => {
       const raw = Buffer.concat(chunks);

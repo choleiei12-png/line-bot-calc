@@ -319,6 +319,7 @@ main section{animation:fadeUp .3s ease both}
 <button class="fab hide" id="fab" aria-label="เพิ่มรายการวันนี้">＋</button>
 <nav class="bnav" id="snav"><div><button class="on" data-t="dash"><span>🏠</span>ภาพรวม</button><button data-t="cal"><span>📅</span>ตารางเวร</button><button data-t="team"><span>👥</span>ทีม</button><button data-t="rep"><span>📊</span>รายงาน</button><button data-t="line"><span>💬</span>LINE</button><button data-t="set"><span>⚙️</span>ตั้งค่า</button></div></nav>
 <nav class="bnav hide" id="enav"><div><button class="on" data-t="edash"><span>🏠</span>ภาพรวม</button><button data-t="ecal"><span>📅</span>ปฏิทิน</button><button data-t="eday"><span>🧾</span>รายวัน</button><button data-t="estock"><span>🛒</span>ของใช้</button><button data-t="eset"><span>⚙️</span>ตั้งค่า</button></div></nav>
+<div class="sheet" id="xsheet"><div class="panel"><h3>ส่งสรุป</h3><button class="primary" id="xbot">🤖 ส่งเป็นการ์ดเข้าแชทบอท</button><button class="primary" id="xshare" style="margin-top:8px">💬 ส่งข้อความหาเพื่อน/กลุ่ม</button><button class="sm" id="xclose" style="margin-top:10px;width:100%">ยกเลิก</button></div></div>
 <div class="sheet" id="msheet"><div class="panel"><h3>จัดการกล่อง</h3><p class="lbl" style="margin:4px 0 0">แตะเพื่อซ่อน/แสดงกล่องในหน้าภาพรวม</p><div class="chips" id="mchips"></div><button class="primary" id="mdone">เสร็จ</button></div></div>
 <div class="sheet" id="sheet"><div class="panel"><h3 id="st"></h3><div class="chips" id="chips"></div><button class="primary" id="done">เสร็จ</button></div></div>
 <div class="sheet" id="esheet"><div class="panel" style="max-height:88vh;overflow:auto"><h3 id="est"></h3><div id="elist"></div>
@@ -478,7 +479,17 @@ $("rates").onclick=async e=>{const b=e.target.closest("[data-td]");if(!b)return;
 $("tadd").onclick=async()=>{if(await act("type",{op:"add",name:$("tn").value,short:$("ts").value,kind:$("tk").value,rate:$("tr").value,color:$("tc").value},true)){$("tn").value=$("ts").value=$("tr").value=""}};
 $("oadd").onclick=async()=>{if(await act("other",{op:"add",name:$("on").value,amt:$("oa").value},true)){$("on").value=$("oa").value=""}};
 $("other").onclick=e=>{const b=e.target.closest("[data-od]");if(b)act("other",{op:"delete",name:b.dataset.od},true)};
-const toLine=t=>{const u="https://line.me/R/msg/text/?"+encodeURIComponent(t);if(!window.open(u,"_blank"))location.href=u};
+const shareText=t=>{const u="https://line.me/R/msg/text/?"+encodeURIComponent(t);if(!window.open(u,"_blank"))location.href=u};
+let sumText="";
+const toLine=t=>{sumText=t;$("xsheet").classList.add("show")};
+$("xsheet").onclick=async e=>{
+  if(e.target.id==="xsheet"||e.target.id==="xclose"){$("xsheet").classList.remove("show");return}
+  if(e.target.id==="xshare"){$("xsheet").classList.remove("show");shareText(sumText);return}
+  if(e.target.id!=="xbot")return;
+  $("xsheet").classList.remove("show");toast("กำลังส่ง…");
+  try{const r=await fetch(API+"/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:sumText})}),j=await r.json();
+    if(!r.ok)throw new Error(j.error);toast("ส่งการ์ดเข้าแชทบอทแล้ว ✓")}
+  catch(err){toast(err.message||"ส่งไม่สำเร็จ",true)}};
 $("shareSum").onclick=()=>{const s=D.sum;toLine(`สรุปรายได้ ${MN[D.M]} ${D.Y+543}\nเวรปกติ ${s.ns} เวร: ${fmt(s.ms)} บาท\nOT ${s.no} เวร: ${fmt(s.mo)} บาท\nรายได้อื่น: ${fmt(s.oth)} บาท\nรวม ${fmt(s.total)} บาท${s.inc?`\nรายรับเพิ่มเติม ${fx(s.inc)} บาท`:""}${s.exp?`\nรายจ่ายประจำ ${fmt(s.exp)} บาท`:""}${s.cal?`\nค่าใช้จ่ายจากปฏิทิน ${fx(s.cal)} บาท`:""}${s.spent||s.inc?`\nยอดคงเหลือ ${fx(s.left)} บาท${s.left<0?" ⚠ ติดลบ":""}`:""}${s.budget?"\n"+btxt(s.budget,s.cal):""}`)};
 $("shareSch").onclick=()=>{const L=Object.keys(D.days).map(Number).sort((a,b)=>a-b).map(d=>d+" "+D.days[d].map(tp).filter(Boolean).map(alias).join(" "));
   toLine(`ตารางเวร ${MN[D.M]} ${D.Y+543}\n`+(L.join("\n")||"(ยังไม่มีเวร)"))};
@@ -515,7 +526,7 @@ $("tbody").onclick=async e=>{
   else if(op==="join")j=await T({op,code:$("tjc").value});
   else if(op==="name")j=await T({op,name:$("tmn").value});
   else if(op==="leave"){if(confirm("ออกจากทีมนี้?"))j=await T({op})}
-  else if(op==="invite"){toLine(`ชวนเข้าทีมเวร "${TD.team.name}"\nแอดบอทแล้วพิมพ์ในแชทบอท: เข้าทีม ${TD.team.code}`+(TD.team.add?`\nแอดบอท: ${TD.team.add}`:""));return}
+  else if(op==="invite"){shareText(`ชวนเข้าทีมเวร "${TD.team.name}"\nแอดบอทแล้วพิมพ์ในแชทบอท: เข้าทีม ${TD.team.code}`+(TD.team.add?`\nแอดบอท: ${TD.team.add}`:""));return}
   else if(op==="send"){const mo=D.M+1,k=$("swk").value;j=await S({op:"new",kind:k,name:$("swn").value,a:`${$("swa").value}/${mo}`,b:`${$("swb").value||0}/${mo}`})}
   else j=await S({op,id:+b.dataset.id});
   if(j){TD=j;$("tmsg").textContent=j.msg||"";renderTeam();if(["accept","new"].includes(op)||op==="accept")load(D.Y,D.M)}

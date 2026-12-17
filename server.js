@@ -1280,7 +1280,7 @@ function api(req, res, t, act, url) {
       }
       if (act === "note") { // โน้ตรายวันในปฏิทินเวร (ข้อความว่าง = ลบ)
         const d = +b.d; if (!(Number.isInteger(d) && d >= 1 && d <= dim(Y, M))) return send(400, { error: "bad date" });
-        const k = key(Y, M, d), t = str(b.text, 200); u.notes = u.notes || {};
+        const k = key(Y, M, d), t = str(b.text, 5000); u.notes = u.notes || {};
         if (t) u.notes[k] = t; else delete u.notes[k];
         return done();
       }

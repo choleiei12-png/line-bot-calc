@@ -188,7 +188,7 @@ input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--mute) 70%
 .day.sel{outline:0;box-shadow:inset 0 0 0 2px var(--brand),0 6px 16px color-mix(in srgb,var(--brand) 22%,transparent);background:color-mix(in srgb,var(--brand) 8%,var(--card))}
 .ch{border-radius:9px;box-shadow:0 1px 2px rgba(0,0,0,.14)}
 .legend span{display:inline-flex;align-items:center;gap:4px;background:var(--soft);padding:4px 10px;border-radius:999px}
-.nt{font-size:10px;line-height:1.35;text-align:left;color:var(--mute);border-left:2px solid var(--brand);padding-left:3px;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.nt{white-space:pre-line;font-size:10px;line-height:1.35;text-align:left;color:var(--mute);border-left:2px solid var(--brand);padding-left:3px;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 .day{min-width:0}
 /* sheets */
 .sheet{background:rgba(8,12,24,.46);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
@@ -323,7 +323,7 @@ main section{animation:fadeUp .3s ease both}
 <nav class="bnav hide" id="enav"><div><button class="on" data-t="edash"><span>🏠</span>ภาพรวม</button><button data-t="ecal"><span>📅</span>ปฏิทิน</button><button data-t="eday"><span>🧾</span>รายวัน</button><button data-t="estock"><span>🛒</span>ของใช้</button><button data-t="eset"><span>⚙️</span>ตั้งค่า</button></div></nav>
 <div class="sheet" id="xsheet"><div class="panel"><h3>ส่งสรุป</h3><button class="primary" id="xbot">🤖 ส่งเป็นการ์ดเข้าแชทบอท</button><button class="primary" id="xshare" style="margin-top:8px">💬 ส่งข้อความหาเพื่อน/กลุ่ม</button><button class="sm" id="xclose" style="margin-top:10px;width:100%">ยกเลิก</button></div></div>
 <div class="sheet" id="msheet"><div class="panel"><h3>จัดการกล่อง</h3><p class="lbl" style="margin:4px 0 0">แตะเพื่อซ่อน/แสดงกล่องในหน้าภาพรวม</p><div class="chips" id="mchips"></div><button class="primary" id="mdone">เสร็จ</button></div></div>
-<div class="sheet" id="sheet"><div class="panel"><h3 id="st"></h3><div class="chips" id="chips"></div><label class="lbl" for="dnote" style="display:block;margin-top:14px">โน้ตของวันนี้</label><textarea id="dnote" rows="3" maxlength="200" placeholder="เช่น ประชุมวอร์ด 13:00, แลกเวรกับพี่แอน"></textarea><button class="primary" id="done">เสร็จ</button></div></div>
+<div class="sheet" id="sheet"><div class="panel"><h3 id="st"></h3><div class="chips" id="chips"></div><label class="lbl" for="dnote" style="display:block;margin-top:14px">โน้ตของวันนี้</label><textarea id="dnote" rows="5" maxlength="5000" placeholder="เช่น ประชุมวอร์ด 13:00, แลกเวรกับพี่แอน"></textarea><button class="primary" id="done">เสร็จ</button></div></div>
 <div class="sheet" id="esheet"><div class="panel" style="max-height:88vh;overflow:auto"><h3 id="est"></h3><div id="elist"></div>
  <div class="add" style="margin-top:12px"><select id="ecat" style="flex:1;min-width:110px"></select><input type="number" id="eamt" inputmode="decimal" placeholder="บาท"></div>
  <p class="lbl" id="emealh" style="margin:4px 0 0"></p>

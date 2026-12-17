@@ -188,6 +188,8 @@ input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--mute) 70%
 .day.sel{outline:0;box-shadow:inset 0 0 0 2px var(--brand),0 6px 16px color-mix(in srgb,var(--brand) 22%,transparent);background:color-mix(in srgb,var(--brand) 8%,var(--card))}
 .ch{border-radius:9px;box-shadow:0 1px 2px rgba(0,0,0,.14)}
 .legend span{display:inline-flex;align-items:center;gap:4px;background:var(--soft);padding:4px 10px;border-radius:999px}
+.nt{font-size:10px;line-height:1.35;text-align:left;color:var(--mute);border-left:2px solid var(--brand);padding-left:3px;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.day{min-width:0}
 /* sheets */
 .sheet{background:rgba(8,12,24,.46);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 .sheet.show .panel{animation:slideUp .3s cubic-bezier(.2,.8,.2,1)}
@@ -321,7 +323,7 @@ main section{animation:fadeUp .3s ease both}
 <nav class="bnav hide" id="enav"><div><button class="on" data-t="edash"><span>🏠</span>ภาพรวม</button><button data-t="ecal"><span>📅</span>ปฏิทิน</button><button data-t="eday"><span>🧾</span>รายวัน</button><button data-t="estock"><span>🛒</span>ของใช้</button><button data-t="eset"><span>⚙️</span>ตั้งค่า</button></div></nav>
 <div class="sheet" id="xsheet"><div class="panel"><h3>ส่งสรุป</h3><button class="primary" id="xbot">🤖 ส่งเป็นการ์ดเข้าแชทบอท</button><button class="primary" id="xshare" style="margin-top:8px">💬 ส่งข้อความหาเพื่อน/กลุ่ม</button><button class="sm" id="xclose" style="margin-top:10px;width:100%">ยกเลิก</button></div></div>
 <div class="sheet" id="msheet"><div class="panel"><h3>จัดการกล่อง</h3><p class="lbl" style="margin:4px 0 0">แตะเพื่อซ่อน/แสดงกล่องในหน้าภาพรวม</p><div class="chips" id="mchips"></div><button class="primary" id="mdone">เสร็จ</button></div></div>
-<div class="sheet" id="sheet"><div class="panel"><h3 id="st"></h3><div class="chips" id="chips"></div><button class="primary" id="done">เสร็จ</button></div></div>
+<div class="sheet" id="sheet"><div class="panel"><h3 id="st"></h3><div class="chips" id="chips"></div><label class="lbl" for="dnote" style="display:block;margin-top:14px">โน้ตของวันนี้</label><textarea id="dnote" rows="3" maxlength="200" placeholder="เช่น ประชุมวอร์ด 13:00, แลกเวรกับพี่แอน"></textarea><button class="primary" id="done">เสร็จ</button></div></div>
 <div class="sheet" id="esheet"><div class="panel" style="max-height:88vh;overflow:auto"><h3 id="est"></h3><div id="elist"></div>
  <div class="add" style="margin-top:12px"><select id="ecat" style="flex:1;min-width:110px"></select><input type="number" id="eamt" inputmode="decimal" placeholder="บาท"></div>
  <p class="lbl" id="emealh" style="margin:4px 0 0"></p>
@@ -398,7 +400,7 @@ function renderMain(){
   const first=new Date(D.Y,D.M,1).getDay(),dim=new Date(D.Y,D.M+1,0).getDate(),n=new Date();
   let h=["อา","จ","อ","พ","พฤ","ศ","ส"].map((d,i)=>`<div class="dow s${i}">${d}</div>`).join("")+'<div class="day empty"></div>'.repeat(first);
   for(let d=1;d<=dim;d++){const td=d===n.getDate()&&D.M===n.getMonth()&&D.Y===n.getFullYear(),ts=(D.days[d]||[]).map(tp).filter(Boolean);
-    h+=`<button class="day${td?" today":""}${d===cur?" sel":""}" data-d="${d}"><span>${d}</span>${ts.slice(0,2).map(t=>`<div class="ch" style="background:${t.color};color:${ink(t.color)}">${esc(t.name.replace(/^เวร/,""))}</div>`).join("")}${ts.length>2?`<div class="more">+${ts.length-2}</div>`:""}</button>`}
+    h+=`<button class="day${td?" today":""}${d===cur?" sel":""}" data-d="${d}"><span>${d}</span>${ts.slice(0,2).map(t=>`<div class="ch" style="background:${t.color};color:${ink(t.color)}">${esc(t.name.replace(/^เวร/,""))}</div>`).join("")}${ts.length>2?`<div class="more">+${ts.length-2}</div>`:""}${D.notes&&D.notes[d]?`<div class="nt">${esc(D.notes[d])}</div>`:""}</button>`}
   $("grid").innerHTML=h;$("legend").innerHTML=D.types.map(t=>`<span>${tag(t)} ${esc(t.name)}</span>`).join("");
 }
 const lnkOn=()=>E&&E.link!==undefined?E.link!==false:!(D&&D.sum&&D.sum.link===false);
@@ -447,14 +449,15 @@ $("hres").onclick=async e=>{
   if(s){const rates={};document.querySelectorAll("[data-hr]").forEach(i=>{if(+i.value>0)rates[i.dataset.hr]=+i.value});
     const r=await act("hosp",{op:"save",h:HQ.h,w:HQ.w,rates,use:s.dataset.use==="1"},true);if(r)$("hres").innerHTML=`<p class="lbl" style="margin:0">${esc(r.hospMsg||"บันทึกแล้ว")}</p>`}
 };
-$("grid").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;cur=+b.dataset.d;document.querySelectorAll(".day.sel").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");$("st").textContent=`${cur} ${MN[D.M]} ${D.Y+543}`;chips();$("sheet").classList.add("show")};
+$("grid").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;cur=+b.dataset.d;document.querySelectorAll(".day.sel").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");$("st").textContent=`${cur} ${MN[D.M]} ${D.Y+543}`;chips();$("dnote").value=(D.notes&&D.notes[cur])||"";$("sheet").classList.add("show")};
 $("chips").onclick=async e=>{
   const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;let a=D.days[cur]||[];
   a=a.includes(k)?a.filter(x=>x!==k):(tp(k).kind==="x"?[k]:[...a.filter(x=>tp(x)&&tp(x).kind!=="x"),k]);
   if(await act("day",{d:cur,ids:a}))chips();
 };
-$("done").onclick=()=>$("sheet").classList.remove("show");
-$("sheet").onclick=e=>{if(e.target.id==="sheet")$("sheet").classList.remove("show")};
+const closeDay=async()=>{const t=$("dnote").value.trim();if(t!==((D.notes&&D.notes[cur])||"")&&!await act("note",{d:cur,text:t}))return;$("sheet").classList.remove("show")};
+$("done").onclick=closeDay;
+$("sheet").onclick=e=>{if(e.target.id==="sheet")closeDay()};
 $("prev").onclick=()=>{if(typeof SEL!=="undefined")SEL.clear();const S=MODE==="exp"?E:D;let y=S.Y,m=S.M-1;if(m<0){m=11;y--}MODE==="exp"?loadE(y,m):load(y,m)};
 $("next").onclick=()=>{if(typeof SEL!=="undefined")SEL.clear();const S=MODE==="exp"?E:D;let y=S.Y,m=S.M+1;if(m>11){m=0;y++}MODE==="exp"?loadE(y,m):load(y,m)};
 const go=t=>{TABS.shift=t;fabSync();$("snav").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));["dash","cal","team","rep","line","set"].forEach(id=>$(id).classList.toggle("hide",id!==t));if(t==="team")loadTeam();scrollTo(0,0)};

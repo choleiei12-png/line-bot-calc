@@ -63,7 +63,8 @@ function calc(u, Y, M) {
 }
 function monthData(u, Y, M) {
   const days = {}; for (let d = 1; d <= dim(Y, M); d++) { const a = u.days[key(Y, M, d)]; if (a && a.length) days[d] = a; }
-  return { Y, M, days, other: u.other, expense: u.expense || [], me: u.name || "", hosp: u.hosp || null, sum: calc(u, Y, M), types: u.types.map(t => ({ id: t.id, name: t.name, short: t.short, kind: t.kind, rate: t.rate, color: color(t) })) };
+  const notes = {}; for (let d = 1; d <= dim(Y, M); d++) { const n = (u.notes || {})[key(Y, M, d)]; if (n) notes[d] = n; }
+  return { Y, M, days, notes, other: u.other, expense: u.expense || [], me: u.name || "", hosp: u.hosp || null, sum: calc(u, Y, M), types: u.types.map(t => ({ id: t.id, name: t.name, short: t.short, kind: t.kind, rate: t.rate, color: color(t) })) };
 }
 function parseDays(u, text, Y, M) {
   const names = []; u.types.forEach(t => [t.name, alias(t)].forEach(n => names.push([n.toLowerCase(), t.id])));
@@ -1276,6 +1277,12 @@ function api(req, res, t, act, url) {
         sentAt.set(to, Date.now());
         push(to, sumCard(text)).then(ok => { if (!ok) sentAt.delete(to); send(ok ? 200 : 502, ok ? { ok: true } : { error: "ส่งเข้าแชทไม่สำเร็จ (โควตาข้อความ LINE อาจเต็ม)" }); });
         return;
+      }
+      if (act === "note") { // โน้ตรายวันในปฏิทินเวร (ข้อความว่าง = ลบ)
+        const d = +b.d; if (!(Number.isInteger(d) && d >= 1 && d <= dim(Y, M))) return send(400, { error: "bad date" });
+        const k = key(Y, M, d), t = str(b.text, 200); u.notes = u.notes || {};
+        if (t) u.notes[k] = t; else delete u.notes[k];
+        return done();
       }
       if (act === "day") {
         const d = +b.d; if (!(d >= 1 && d <= dim(Y, M))) return send(400, { error: "bad date" });

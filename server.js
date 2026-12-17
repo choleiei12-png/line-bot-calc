@@ -1400,7 +1400,7 @@ if (require.main === module) {
           _t = `${_d.getUTCDate()} ${["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."][_d.getUTCMonth()]} ${_d.getUTCFullYear() + 543} ${_p(_d.getUTCHours())}:${_p(_d.getUTCMinutes())} น.`;
         res.end(fs.readFileSync(_f, "utf8").replace("{{UPDATED}}", _t)); return; }
     }
-    if ((m = url.pathname.match(/^\/api\/(\w+)\/(month|day|type|other|import|team|swap|exp|hosp|send)$/))) { api(req, res, m[1], m[2], url); return; }
+    if ((m = url.pathname.match(/^\/api\/(\w+)\/(month|day|note|type|other|import|team|swap|exp|hosp|send)$/))) { api(req, res, m[1], m[2], url); return; }
     if (req.method !== "POST") { res.end("shift bot ok"); return; }
     const chunks = []; req.on("data", c => chunks.push(c)); req.on("end", () => {
       const raw = Buffer.concat(chunks);

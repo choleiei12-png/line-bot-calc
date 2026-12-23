@@ -889,4 +889,30 @@ CK=ckin();
 applyTheme();
 setMode(new URLSearchParams(location.search).get("v")==="exp"?"exp":"shift");
 if(CK&&CK.fresh){const n=streakN();if(MILES.includes(n))toast("🎉 ครบ "+n+" วันติดต่อกันแล้ว!");else if(n>1)toast("🔥 ติดต่อกัน "+n+" วันแล้ว");}
+</script>
+<script>
+// หิมะตก ถึงสิ้นวันที่ 5 ม.ค. 2570 (เวลาไทย)
+(function(){
+  var END=Date.parse("2027-01-06T00:00:00+07:00");
+  if(Date.now()>=END)return;
+  var c=document.createElement("canvas"),g=c.getContext("2d"),W,H,last=0;
+  c.setAttribute("aria-hidden","true");
+  c.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:50;display:block";
+  document.body.appendChild(c);
+  function size(){var r=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*r;c.height=H*r;g.setTransform(r,0,0,r,0,0);}
+  size();addEventListener("resize",size);
+  var f=[];for(var i=0;i<60;i++)f.push({x:Math.random()*W,y:Math.random()*H,r:2.5+Math.random()*3,v:25+Math.random()*35,p:Math.random()*6.3});
+  function draw(t){
+    if(Date.now()>=END){c.remove();return;}
+    var d=Math.min(.05,(t-last)/1000);last=t;
+    g.clearRect(0,0,W,H);g.fillStyle="rgba(255,255,255,.95)";g.strokeStyle="rgba(70,130,220,.85)";g.lineWidth=1;
+    f.forEach(function(s){
+      s.y+=s.v*d;s.p+=d;s.x+=Math.sin(s.p)*12*d;
+      if(s.y>H+5){s.y=-5;s.x=Math.random()*W;}
+      g.beginPath();g.arc(s.x,s.y,s.r,0,6.3);g.fill();g.stroke();
+    });
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
 </script></body></html>

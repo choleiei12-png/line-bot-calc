@@ -31,10 +31,16 @@ const save = () => {
   });
 };
 // ===== ทดลองใช้ฟรี: ผู้ใช้ใหม่ได้ TRIAL_DAYS วัน (ผู้ใช้เดิมที่ไม่มี sub = ใช้ได้ไม่จำกัด) · ต่ออายุโดยผู้ดูแล =====
-const TRIAL_DAYS = +process.env.TRIAL_DAYS || 30, ADMIN_IDS = (process.env.ADMIN_IDS || "").split(",").map(s => s.trim()).filter(Boolean);
+const TRIAL_BONUS = 90, TRIAL_DAYS = (+process.env.TRIAL_DAYS || 30) + TRIAL_BONUS, ADMIN_IDS = (process.env.ADMIN_IDS || "").split(",").map(s => s.trim()).filter(Boolean);
 const PAY_TEXT = process.env.PAY_TEXT || "วิธีต่ออายุ: โอนค่าบริการ แล้วส่งสลิปพร้อมรหัสสมาชิกให้ผู้ดูแล เมื่อตรวจสอบแล้วจะต่ออายุให้";
 const genCode = () => { for (;;) { let c = ""; for (let i = 0; i < 6; i++) c += "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[crypto.randomInt(32)]; if (!Object.values(DB).some(x => x.code === c)) return c; } };
-const user = id => DB[id] || (DB[id] = { types: T0(), other: [], days: {}, code: genCode(), sub: { start: Date.now(), until: Date.now() + TRIAL_DAYS * 864e5, plan: "trial", warn: 99, welcomed: false } });
+const user = id => DB[id] || (DB[id] = { types: T0(), other: [], days: {}, code: genCode(), sub: { start: Date.now(), until: Date.now() + TRIAL_DAYS * 864e5, plan: "trial", warn: 99, welcomed: false, bonus: true } });
+// ขยายช่วงทดลองใช้ +3 เดือนให้ผู้ใช้ทดลองเดิม (ทำครั้งเดียวต่อคน · คนที่หมดอายุแล้วนับใหม่จากวันนี้ · ไม่แตะสมาชิกที่จ่ายเงิน)
+function extendTrials(now = Date.now()) {
+  let n = 0;
+  Object.values(DB).forEach(u => { const s = u.sub; if (!s || s.plan !== "trial" || s.bonus) return; s.until = Math.max(s.until, now) + TRIAL_BONUS * 864e5; s.bonus = true; s.warn = 99; n++; });
+  if (n) { save(); console.log("ขยายช่วงทดลองใช้ " + n + " บัญชี"); }
+}
 const tok = u => u.token || (u.token = crypto.randomBytes(16).toString("hex"));
 const byTok = t => Object.values(DB).find(u => u.token && u.token === t);
 const COL = { m: "#19d3c5", a: "#f6c915", n: "#1f3b73", om: "#6b8cc0", oa: "#6b8cc0", on: "#6b8cc0", x: "#b9dfe0" };
@@ -677,6 +683,19 @@ async function imageEntry(id, msgId, now) {
   } catch (err) { console.error("image entry failed", err.message); return "อ่านรูปไม่สำเร็จ ลองส่งใหม่อีกครั้ง หรือจดด้วยข้อความ เช่น จ่าย กลางวัน 60 ข้าวมันไก่"; }
 }
 const editing = new Map(); // uid -> { id, t } รายการที่กำลังแก้ไข (ไม่เก็บลงไฟล์)
+// พิมพ์รายรับในแชท: โบนัส 1000 / ทำงาน 500 / โอที 200 (พิมพ์หลายรายการในข้อความเดียวได้)
+const INC_WORD = "(?:ค่าโอที|โอที|[Oo][Tt]|ค่าทำงาน|ทำงาน|โบนัส|เงินเดือน)", INC_PAIR = `(${INC_WORD})\\s*[:=]?\\s*(\\d[\\d,]*(?:\\.\\d{1,2})?)(?:\\s*(?:บาท|฿))?`;
+const INC_LINE = new RegExp(`^(?:${INC_PAIR}[\\s,+]*)+$`);
+function incomeCmd(u, t, Y, M) {
+  if (!INC_LINE.test(t)) return null;
+  const done = [], bad = [];
+  for (const [, name, num] of t.matchAll(new RegExp(INC_PAIR, "g"))) {
+    const amt = +num.replace(/,/g, ""), r = addInc(ex(u), Y, M, amt, name);
+    if (r.err) bad.push(`${name}: ${r.err}`); else done.push(`${name} +${fmtx(Math.min(1e8, r2(amt)))}`);
+  }
+  if (done.length) save();
+  return (done.length ? `เพิ่มรายรับแล้ว ✅\n${done.join("\n")}\n\n` : "") + (bad.length ? bad.join("\n") + "\n\n" : "") + balText(u, Y, M) + (done.length ? "\n\nพิมพ์ผิด? พิมพ์ ลบรายรับ ตามด้วยเลขรายการ" : "");
+}
 function expCmd(u, text, now, uid) {
   const t = text.trim(), { Y, M } = bkk(now); let m;
   if ((m = t.match(/^จ่าย\s+([\s\S]+)$/))) return expAdd(u, m[1], now);
@@ -934,6 +953,7 @@ const HELP = `วิธีใช้
 • ลบ 16 — ล้างเวร · ตาราง — ดูเวรเดือนนี้
 • ตั้งค่า — ดู/แก้ค่าเวร · ค่าเวร — ค้นตามโรงพยาบาล/วอร์ด
 • เพิ่มเวร / ลบเวร / รายได้อื่น / รายรับ 500 โบนัส
+• พิมพ์รายรับได้เลย: โบนัส 1000 / ทำงาน 500 / โอที 200
 
 💸 ค่าใช้จ่าย
 • กินกาแฟ 80 หรือ จ่าย กลางวัน 60 ข้าวมันไก่
@@ -1191,6 +1211,7 @@ function handleCore(id, text, now = new Date(), base = "") {
   if ((m = t.match(/^ลบรายจ่าย\s+(\S+)$/))) { u.expense = (u.expense || []).filter(x => x.name !== m[1]); save(); return `ลบรายจ่าย ${m[1]} แล้ว`; }
   if ((m = t.match(/^ลบรายได้อื่น\s+(\S+)$/))) { u.other = u.other.filter(x => x.name !== m[1]); save(); return `ลบ ${m[1]} แล้ว`; }
   if ((m = t.match(/^ชื่อ\s+(.+)$/))) { const r = rename(u, id, m[1]); return r.err || r.ok; }
+  const ic = incomeCmd(u, t, Y, M); if (ic) return sumCard(ic);
   const xr = expCmd(u, text, now, id); if (xr) return xr;
   const g = teamCmd(u, id, t, now); if (g) return g;
   // ----- ปุ่ม ✏️ แก้ไข / ✕ ลบ บนการ์ดเวร -----
@@ -1390,7 +1411,7 @@ if (require.main === module) {
   if (!SECRET || !TOKEN) { console.error("ตั้งค่าไม่ครบ ยังไม่ได้ใส่ใน Environment:", [!SECRET && "LINE_CHANNEL_SECRET", !TOKEN && "LINE_CHANNEL_ACCESS_TOKEN"].filter(Boolean).join(", ")); process.exit(1); }
   let host = "-"; try { host = new URL(SB_URL).host; } catch {}
   console.log("storage:", useSB ? "supabase (" + host + ")" : "ไฟล์ " + FILE);
-  loadDB().then(() => http.createServer((req, res) => {
+  loadDB().then(() => extendTrials()).then(() => http.createServer((req, res) => {
     const url = new URL(req.url, "http://x"), base = process.env.BASE_URL || `https://${req.headers["x-forwarded-host"] || req.headers.host}`;
     let m;
     if (req.method === "GET" && (m = url.pathname.match(/^\/c\/(\w+)$/))) {

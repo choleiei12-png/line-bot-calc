@@ -555,7 +555,7 @@ function expRange(u, now, args) {
 const UNK = "ไม่เข้าใจข้อความ ลองพิมพ์ เช่น 16 เช้า หรือพิมพ์ ช่วยเหลือ";
 const CMDW = /^(สรุป|ลบ|ตั้ง|เพิ่ม|ทีม|รับ|ปฏิเสธ|ยกเลิก|แลก|ฝาก|เข้า|ออก|งบ|ยอด|ราย|หมด|ซื้อ|ใช้|เติม|ยังมี|จำนวน|ราคา|โปร|ของ|แก้|ย้าย|เวลา|มื้อ|ชื่อ|สร้าง|คำขอ|ปฏิทิน|ลิงก์|ตาราง|ช่วย|เชื่อม|แยก|หมวด|ไม่จ่าย|จ่าย|รีเซ็ต|ยืนยัน)/;
 // จ่าย [วัน] ประเภท ยอด [เมนู] · จ่าย ชื่อรายการ ยอด · จ่าย ยอด ชื่อรายการ — ไม่ใส่ประเภท = เลือกมื้อตามเวลาให้ (เลือกเอง/แก้ทีหลังได้)
-function expAdd(u, text, now, bare) {
+function expAdd(u, text, now, bare, uid) {
   const e = ex(u), { Y, M, D: today, H, I } = bkk(now), ok = [], bad = [], got = [];
   text.split("\n").forEach(raw => {
     const line = raw.trim().replace(/^จ่าย\s+/, ""); if (!line) return;
@@ -575,8 +575,9 @@ function expAdd(u, text, now, bare) {
   if (!ok.length) return bare ? UNK : "บันทึกไม่ได้\n" + bad.join("\n") + "\n\nตัวอย่าง: จ่าย กลางวัน 60 ข้าวมันไก่ · จ่าย 16 เช้า 40 ไข่กระทะ · จ่าย กินกาแฟ 80 (ไม่ใส่ประเภท = เลือกมื้อตามเวลาให้)";
   if (ok.length === 1 && !bad.length) return expCard(u, got[0].k, got[0].item, { auto: got[0].auto });
   const mm = expMonth(e, Y, M);
-  return `บันทึกค่าใช้จ่าย ${ok.length} รายการ\n` + ok.join("\n")
-    + (bad.length ? "\n\nบันทึกไม่ได้:\n" + bad.join("\n") : "") + `\n\nรวม${MN[M]} ${fmtx(mm.total)} บาท` + (e.budget ? "\n" + budgetTxt(e.budget, mm.total) : "");
+  if (uid) lastBatch.set(uid, { ids: got.map(g => g.item.i), t: Date.now() });
+  const foot = `รวม${MN[M]} ${fmtx(mm.total)} บาท` + (e.budget ? "\n" + budgetTxt(e.budget, mm.total) : "");
+  return imgCard(u, got[0].k, got, { kind: "text", foot, batch: !!uid, warn: bad.length ? "บันทึกไม่ได้:\n" + bad.join("\n") : "" });
 }
 // ===== จดจากรูปใบเสร็จ / สลิปโอนเงิน: ดึงรูปจาก LINE -> ให้ Claude (vision) อ่านรายการ -> จดเป็นค่าใช้จ่าย =====
 // เปิดใช้เมื่อตั้ง ANTHROPIC_API_KEY · รูปถูกส่งไปที่ Anthropic API เพื่ออ่านเท่านั้น ไม่ได้เก็บรูปไว้ในระบบ
@@ -608,27 +609,29 @@ function receiptKey(d, T) { // ใช้วันที่ในใบเสร�
   return key(T.Y, T.M, T.D);
 }
 function imgCard(u, k, got, o) { // การ์ดสรุปรายการที่จดจากรูป (ปุ่ม ✏️ ✕ ใช้ postback เดียวกับการ์ดจดสำเร็จ)
-  const e = ex(u), [yy, mo, dd] = k.split("-").map(Number), sum = r2(got.reduce((a, g) => a + g.item.a, 0)), shown = got.slice(0, 12);
+  const e = ex(u), typed = o.kind === "text", [yy, mo, dd] = k.split("-").map(Number), sum = r2(got.reduce((a, g) => a + g.item.a, 0)), shown = got.slice(0, 12);
   const btn = (ic, bg, fg, label, data, txt) => ({ type: "box", layout: "vertical", flex: 0, width: "34px", height: "34px", backgroundColor: bg, cornerRadius: "md", justifyContent: "center",
     action: { type: "postback", label, data, displayText: txt.slice(0, 300) }, contents: [{ type: "text", text: ic, size: "sm", align: "center", color: fg }] });
   const rows = []; shown.forEach(({ item: x }, i) => { if (i) rows.push({ type: "separator", color: "#E5E7EB" });
     const nm = x.n || "(ไม่ระบุ)";
     rows.push({ type: "box", layout: "horizontal", spacing: "sm", alignItems: "center", contents: [
-      { type: "box", layout: "vertical", flex: 1, contents: [{ type: "text", text: nm, size: "md", wrap: true, color: "#1F2A44" }, { type: "text", text: catOf(e, x.c).name, size: "xxs", color: "#6B7280" }] },
+      { type: "box", layout: "vertical", flex: 1, contents: [{ type: "text", text: nm, size: "md", wrap: true, color: "#1F2A44" }, { type: "text", text: catOf(e, x.c).name + (got[i].k !== k ? " · " + fd(got[i].k) : ""), size: "xxs", color: "#6B7280" }] },
       { type: "text", text: "฿" + fmtx(x.a), size: "md", weight: "bold", color: PINK, flex: 0 },
       btn("✏️", "#EEF1F5", "#1F2A44", "แก้ไข", `แก้ไขรายการ ${x.i}`, `แก้ไข ${nm} ฿${fmtx(x.a)}`),
       btn("✕", "#FDE8EA", "#E5484D", "ลบ", `ลบรายการ ${x.i}`, `ลบ ${nm} ฿${fmtx(x.a)}`)] }); });
-  const body = [{ type: "text", text: `${o.kind === "slip" ? "สลิป" : o.kind === "expense_calendar" ? "ปฏิทินค่าใช้จ่าย" : "ใบเสร็จ"}${o.merchant ? " · " + o.merchant : ""} · ${dd} ${MN[mo - 1]} ${yy + 543}`, size: "xs", color: "#6B7280", wrap: true }].concat(rows);
+  const body = [{ type: "text", text: `${typed ? "รายจ่าย" : o.kind === "slip" ? "สลิป" : o.kind === "expense_calendar" ? "ปฏิทินค่าใช้จ่าย" : "ใบเสร็จ"}${o.merchant ? " · " + o.merchant : ""} · ${dd} ${MN[mo - 1]} ${yy + 543}`, size: "xs", color: "#6B7280", wrap: true }].concat(rows);
   if (got.length > shown.length) body.push({ type: "text", text: `…และอีก ${got.length - shown.length} รายการ (พิมพ์ รายการจ่าย เพื่อดูทั้งหมด)`, size: "xs", color: "#6B7280" });
   body.push({ type: "separator", margin: "md", color: "#1F2A44" }, { type: "box", layout: "horizontal", margin: "md", contents: [
     { type: "text", text: `รวม ${got.length} รายการ`, weight: "bold", size: "md", flex: 1, color: "#1F2A44" }, { type: "text", text: "฿" + fmtx(sum), weight: "bold", size: "lg", color: PINK, flex: 0 }] });
+  if (o.foot) body.push({ type: "text", text: o.foot, size: "xs", color: "#6B7280", align: "end", wrap: true });
   if (o.warn) body.push({ type: "text", text: o.warn, size: "xs", color: "#B45309", wrap: true, margin: "sm" });
-  return { alt: `จดจากรูป ${got.length} รายการ รวม ฿${fmtx(sum)}`, flex: { type: "bubble", size: "mega",
+  return { alt: `${typed ? "จดแล้ว" : "จดจากรูป"} ${got.length} รายการ รวม ฿${fmtx(sum)}`, flex: { type: "bubble", size: "mega",
     header: { type: "box", layout: "horizontal", backgroundColor: "#FBF3E1", paddingAll: "18px", alignItems: "center", contents: [
-      { type: "box", layout: "vertical", flex: 1, contents: [{ type: "text", text: "จดสำเร็จ ✅", weight: "bold", size: "xl", color: "#1F2A44" }, { type: "text", text: "อ่านจากรูป · อย่าลืมตรวจรายการที่จดด้วยนะ", size: "xs", color: "#4A4F5C", wrap: true, margin: "md" }] },
+      { type: "box", layout: "vertical", flex: 1, contents: [{ type: "text", text: "จดสำเร็จ ✅", weight: "bold", size: "xl", color: "#1F2A44" }, { type: "text", text: (typed ? "" : "อ่านจากรูป · ") + "อย่าลืมตรวจรายการที่จดด้วยนะ", size: "xs", color: "#4A4F5C", wrap: true, margin: "md" }] },
       { type: "text", text: "🧾", size: "4xl", flex: 0, gravity: "center" }] },
     body: { type: "box", layout: "vertical", spacing: "md", paddingAll: "18px", contents: body } },
-    quick: [{ label: "🗑 ลบทั้งหมดจากรูปนี้", data: "ลบชุดรูป", display: "ลบรายการจากรูปนี้ทั้งหมด" }] };
+    quick: typed ? (o.batch ? [{ label: "🗑 ลบทั้งหมดชุดนี้", data: "ลบชุดรูป", display: "ลบรายการชุดนี้ทั้งหมด" }] : undefined)
+      : [{ label: "🗑 ลบทั้งหมดจากรูปนี้", data: "ลบชุดรูป", display: "ลบรายการจากรูปนี้ทั้งหมด" }] };
 }
 // อ่านรูปปฏิทินเวร: D/DAY=เช้า · E/EVE=บ่าย · N/NIG=ดึก · OFF · VAC · ป้าย OT เล็ก ๆ ใต้วัน
 function shiftFromImage(u, r, now) {
@@ -698,7 +701,7 @@ function incomeCmd(u, t, Y, M) {
 }
 function expCmd(u, text, now, uid) {
   const t = text.trim(), { Y, M } = bkk(now); let m;
-  if ((m = t.match(/^จ่าย\s+([\s\S]+)$/))) return expAdd(u, m[1], now);
+  if ((m = t.match(/^จ่าย\s+([\s\S]+)$/))) return expAdd(u, m[1], now, false, uid);
   // ----- แก้ไข/ลบรายการที่จด (ปุ่ม ✏️ ✕ บนการ์ด หรือพิมพ์เอง) -----
   if ((m = t.match(/^แก้ไขรายการ\s+(\S+)$/))) {
     const e = ex(u), f = findItem(e, m[1]); if (!f) return "ไม่พบรายการนี้แล้ว (อาจถูกลบไปแล้ว)";
@@ -729,10 +732,10 @@ function expCmd(u, text, now, uid) {
     return `ลบ ${f.x.n || "รายการ"} ฿${fmtx(f.x.a)} แล้ว ✅\nรวม${MN[M]} ${fmtx(expMonth(e, Y, M).total)} บาท`;
   }
   if (t === "ลบชุดรูป") {
-    const b = lastBatch.get(uid), e = ex(u); if (!b || Date.now() - b.t > 30 * 6e4) return "ไม่มีชุดจากรูปที่ลบได้แล้ว (ลบทีละรายการด้วยปุ่ม ✕ ได้)";
+    const b = lastBatch.get(uid), e = ex(u); if (!b || Date.now() - b.t > 30 * 6e4) return "ไม่มีชุดรายการที่ลบได้แล้ว (ลบทีละรายการด้วยปุ่ม ✕ ได้)";
     lastBatch.delete(uid); let n = 0;
     b.ids.forEach(id => { const f = findItem(e, id); if (f) { const l = e.items[f.k].filter(i => i !== f.x); if (l.length) e.items[f.k] = l; else delete e.items[f.k]; n++; } });
-    save(); return `ลบ ${n} รายการจากรูปแล้ว ✅\nรวม${MN[M]} ${fmtx(expMonth(e, Y, M).total)} บาท`;
+    save(); return `ลบ ${n} รายการแล้ว ✅\nรวม${MN[M]} ${fmtx(expMonth(e, Y, M).total)} บาท`;
   }
   if (t === "ยกเลิกลบ") return "ไม่ลบแล้ว 👍";
   // ----- ช่วงเวลามื้ออาหาร -----
@@ -957,6 +960,7 @@ const HELP = `วิธีใช้
 
 💸 ค่าใช้จ่าย
 • กินกาแฟ 80 หรือ จ่าย กลางวัน 60 ข้าวมันไก่
+• หลายรายการ: ขึ้นบรรทัดใหม่ เช่น หมูปิ้ง 29 ⏎ ขนมหวาน 45
 • จ่าย 16 เย็น 80 — ระบุวันที่ · ไม่จ่าย 16 — วันไม่มีรายจ่าย
 • รายการจ่าย — ดูรายวัน · ลบจ่าย 16 · งบ 15000
 • หมวด / เพิ่มหมวด / ลบหมวด · เวลามื้อ
@@ -1236,9 +1240,15 @@ function handleCore(id, text, now = new Date(), base = "") {
   }
   const r = parseDays(u, text, Y, M), ds = Object.keys(r);
   if (!ds.length) { // พิมพ์ "ชื่อรายการ ราคา" เช่น กินกาแฟ 80 = จดค่าใช้จ่าย (เลือกมื้อตามเวลาให้)
-    const bm = t.match(/^([^\d\s][^\d\n]{0,38}?)\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:บาท|฿)?$/);
-    if (bm && !CMDW.test(bm[1])) return expAdd(u, `${bm[1].trim()} ${bm[2]}`, now, true);
-    return UNK;
+    // หลายรายการ: ขึ้นบรรทัดใหม่ หรือคั่นด้วย ", " หลังราคา
+    const lines = t.split(/\n|(?<=\d|บาท|฿)\s*[,，]\s+/).map(x => x.trim()).filter(Boolean), good = [], unread = [];
+    lines.forEach(line => {
+      const bm = line.match(/^([^\d\s][^\d\n]{0,38}?)\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:บาท|฿)?$/);
+      if (bm && !CMDW.test(bm[1]) && !INC_LINE.test(line)) good.push(`${bm[1].trim()} ${bm[2]}`); else unread.push(line);
+    });
+    if (!good.length) return UNK;
+    if (unread.length) return `ยังไม่ได้จด เพราะอ่านบางบรรทัดไม่ได้:\n${unread.join("\n")}\n\nแก้แล้วส่งใหม่ทั้งหมดได้เลย (รายรับหรือคำสั่งอื่น ให้ส่งแยกข้อความ)`;
+    return expAdd(u, good.join("\n"), now, true, id);
   }
   ds.forEach(d => { u.days[key(Y, M, d)] = r[d]; }); save();
   return shiftCard(u, Y, M, ds.map(Number).sort((a, b) => a - b));
